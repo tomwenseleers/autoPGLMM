@@ -1,0 +1,34 @@
+Package: autoPGLMM
+Type: Package
+Title: Fast Multi-Trait Phylogenetic and Quantitative-Genetic Animal-Model GLMMs
+Version: 0.2.0
+Date: 2026-12-29
+Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
+                  email = "tom.wenseleers@kuleuven.be")
+Description: Fast R/C++17 OpenMP framework for frequentist single- and
+    multi-trait Phylogenetic Generalised Linear Mixed Models (PGLMMs) and
+    quantitative-genetic animal models across Gaussian, Binomial, Poisson,
+    Negative Binomial NB2, and Gamma traits with native missing values.
+    Combines O(N) spectral eigen-rotated exact REML for Gaussian traits with
+    compiled C++17 OpenMP Laplace/Newton + Fellner-Schall REML variance
+    component estimation for non-Gaussian traits, fast C++ tabular pedigree
+    relationship construction, Fisher-calibrated low-rank additive genetic
+    G-matrix factorisation for high-dimensional multi-trait evolution,
+    exact marginal Fisher + REML + sandwich 95% confidence intervals for fixed
+    effects, heritabilities (h^2), Pagel's phylogenetic signal, and genetic
+    correlations (r_G), and clade/family-disjoint out-of-sample validation.
+URL: https://tomwenseleers.github.io/autoPGLMM/,
+    https://github.com/tomwenseleers/autoPGLMM
+BugReports: https://github.com/tomwenseleers/autoPGLMM/issues
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: Rcpp, stats
+LinkingTo: Rcpp
+Suggests: ape, nlme, lme4, ggplot2, emmeans, marginaleffects, insight, DHARMa,
+    generics, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+VignetteBuilder: knitr
+SystemRequirements: C++17, OpenMP (optional)
+NeedsCompilation: yes
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2

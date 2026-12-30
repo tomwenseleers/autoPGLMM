@@ -1,0 +1,68 @@
+url: https://tomwenseleers.github.io/autoPGLMM/
+title: autoPGLMM
+llm-docs: false
+repo:
+  url:
+    home: https://github.com/tomwenseleers/autoPGLMM/
+    source: https://github.com/tomwenseleers/autoPGLMM/blob/main/autoPGLMM/
+    issue: https://github.com/tomwenseleers/autoPGLMM/issues
+    user: https://github.com/
+destination: ../docs
+home:
+  title: "autoPGLMM — Fast Multi-Trait Phylogenetic & Quantitative-Genetic Animal Models"
+  description: >-
+    Fast R/C++17 OpenMP framework for single- and multi-trait Phylogenetic
+    GLMMs and quantitative-genetic animal models across Gaussian, Binomial,
+    Poisson, NB2, and Gamma traits—combining O(N) spectral REML, Laplace
+    Fellner-Schall REML, exact spectral multi-trait G-matrix estimation,
+    calibrated 95% CIs, and clade/family-disjoint validation.
+template:
+  bootstrap: 5
+  math-rendering: katex
+  theme: github-dark
+  bslib:
+    bg: "#fcfdfe"
+    fg: "#0f2537"
+    primary: "#00798c"
+    secondary: "#e6eff3"
+    base_font: "system-ui"
+    heading_font: "system-ui"
+    code_font: "Consolas"
+    border-radius: 0.55rem
+    navbar-bg: "#0b1d2e"
+    navbar-dark-color: "#e2f1f6"
+navbar:
+  bg: dark
+  type: dark
+  structure:
+    left: [intro, benchmarks, reference, news]
+    right: [search, github]
+  components:
+    intro:
+      text: Get Started
+      href: articles/autoPGLMM.html
+    benchmarks:
+      text: Benchmarks & Applications
+      href: articles/benchmarks.html
+reference:
+- title: Phylogenetic & Quantitative-Genetic GLMM Fitting
+  desc: Single- and multi-trait spectral REML and Laplace-REML PGLMM / animal models.
+  contents:
+  - pglmm
+  - animal_model
+  - pedigree_to_A
+  - autoPGLMM_methods
+  - plot.autoPGLMM
+- title: Calibrated Inference, Extractors & Disjoint Validation
+  desc: Fixed-effect and heritability 95% CIs, G-matrix extractors, standard stats/emmeans/marginaleffects/DHARMa S3 methods, and clade/family-disjoint validation.
+  contents:
+  - confint.autoPGLMM
+  - pglmm_extractors
+  - autoPGLMM_extractors
+  - split_pglmm_data
+  - validate_pglmm
+- title: Simulation Benchmarks
+  desc: Multi-generation pedigree and phylogenetic multi-trait simulator.
+  contents:
+  - sim_pglmm
+  - autoPGLMM-package

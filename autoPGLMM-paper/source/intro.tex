@@ -1,0 +1,88 @@
+\section{Introduction}
+\label{sec:intro}
+
+Accounting for shared evolutionary history and genetic relatedness lies at the heart of modern comparative biology, evolutionary ecology, and quantitative genetics \citep{felsenstein1985phylogenies,grafen1989phylogenetic,lynch1998genetics,kruuk2004estimating}. Whenever traits are measured across phylogenetically related species or pedigreed individuals from wild or agricultural populations, observations violate statistical independence: close relatives share ancestral phenotypes, developmental pathways, and alleles, inflating Type-I error rates in naive regressions and confounding adaptive hypotheses with neutral drift \citep{felsenstein1985phylogenies,pagel1999inferring,symonds2014primer}. Beyond controlling for non-independence, evolutionary biologists directly target the covariance structure itself—estimating Pagel's phylogenetic signal $\rho$ (or $\lambda$; \citealt{pagel1999inferring}), narrow-sense heritability $h^2 = \sigma_g^2 / (\sigma_g^2 + \sigma_e^2)$, and the multivariate additive-genetic covariance matrix $\mathbf{G}$ that governs correlated phenotypic responses to natural and artificial selection through Lande's multivariate breeder's equation $\Delta\bar{\mathbf{z}} = \mathbf{G}\boldsymbol{\beta}$ \citep{lande1979quantitative,lande1983measurement,blows2007tale,kirkpatrick2009patterns}.
+
+Two structurally identical statistical frameworks dominate these domains: \emph{Phylogenetic Generalised Linear Mixed Models} (PGLMMs; \citealt{hadfield2010general,ives2011generalized,li2020phyr}) in macroevolution and community ecology, and the quantitative-genetic \emph{animal model} \citep{henderson1976simple,kruuk2004estimating,wilson2010ecologist} in evolutionary and breeding genetics. In both cases, observations on $N$ species or individuals across $S \ge 1$ traits share a known $N \times N$ positive-semidefinite relatedness matrix $\mathbf{K}$—either a phylogenetic variance--covariance matrix derived from an evolutionary tree \citep{paradis2019ape}, a pedigree numerator relationship matrix $\mathbf{A}$ \citep{henderson1976simple}, or a marker-based genomic relationship matrix (GRM; \citealt{vanraden2008efficient,yang2011gcta}).
+
+Yet practicing ecologists and evolutionary biologists currently face an uncomfortable fragmentation across software tools (Table~\ref{tab:pglmm_comp}):
+
+\begin{enumerate}
+  \item \textbf{Hours-to-days Bayesian MCMC runtimes and slow multi-trait mixing.} Flagship Bayesian mixed-model packages such as \texttt{MCMCglmm} \citep{hadfield2010mcmcglmm} and \texttt{brms} \citep{burkner2017brms} have rightly become workhorses in ecology and evolution because they handle non-Gaussian responses (Binomial, Poisson) and multi-trait $\mathbf{G}$-matrices cleanly. However, MCMC estimation of a 5- to 20-trait animal model or a large non-Gaussian PGLMM routinely requires hours to days of compute, demands delicate inverse-Wishart or parameter-expanded prior tuning to avoid biasing small heritabilities \citep{wilson2010ecologist}, and suffers severe chain autocorrelation when estimating $S(S+1)/2$ correlated variance components jointly.
+  \item \textbf{Univariate-only or Gaussian-only frequentist packages.} Fast frequentist comparative tools such as \texttt{nlme::gls(corPagel)} \citep{pinheiro2000mixed}, \texttt{phylolm} \citep{ho2014linear}, and \texttt{phyloglm} \citep{ives2010phylogenetic} are restricted to single traits ($S = 1$), with \texttt{phyloglm}'s Poisson GEE omitting variance-component heritability estimation and sometimes exhibiting severe slope bias under strong phylogenetic overdispersion. Conversely, agricultural REML packages such as \texttt{sommer} \citep{covarrubias2016genome} and ASReml \citep{gilmour1995average} handle multi-trait Gaussian animal models via Average Information REML but lack integrated non-Gaussian Laplace-REML PGLMMs, automatic low-rank $\mathbf{G}$-matrix factorisation, and finite-sample clade-disjoint validation.
+  \item \textbf{Cubic $O(N^3)$ bottlenecks per REML step and high-dimensional $\mathbf{G}$-matrix noise.} Naive REML or Laplace optimisation requires factoring an $N \times N$ dense covariance matrix $\mathbf{V} = \sigma_g^2\mathbf{K} + \sigma_e^2\mathbf{I}_N$ at every iteration ($O(N^3)$ per evaluation), making $N = 2{,}000$ multi-trait animal models painfully slow. Moreover, empirical $\mathbf{G}$-matrices estimated over $S = 15$--$30$ traits frequently exhibit noisy trailing eigenvalues; while reduced-rank factor-analytic $\mathbf{G}$-matrix models \citep{meyer2005restricted,kirkpatrick2009patterns,runcie2013dissecting} mitigate estimation noise, selecting the true effective genetic dimension $r_G \le S$ typically requires fitting nested models via slow LRTs or MCMC.
+  \item \textbf{Lack of calibrated frequentist uncertainty and clade-disjoint confirmatory validation.} In comparative analyses with strong phylogenetic confounding between predictors and shared ancestry, naive GLMs produce catastrophic 95\% CI under-coverage, while random train/test splits leak phylogenetic structure across closely related tips \citep{roberts2017cross}. Practitioners lack a fast, assumption-lean out-of-sample test of whether phylogenetic signal or fixed covariate effects generalise across independent clades or families \citep{wasserman2020universal}.
+\end{enumerate}
+
+\subsection{Unified Spectral REML, Laplace-EM, and Low-Rank $\mathbf{G}$-Matrix Framework}
+
+Drawing on the exact spectral eigen-rotation principle pioneered for single-trait and bivariate GWAS linear mixed models \citep{kang2008efficient,lippert2011fast,zhou2012genome,zhou2014efficient}, we developed \texttt{autoPGLMM} (v0.2.0), a lean, multithreaded R/C++17 OpenMP package (\url{https://github.com/tomwenseleers/autoPGLMM}) that unifies single-trait and multi-trait PGLMMs and quantitative-genetic animal models across five observation families (\texttt{gaussian}, \texttt{binomial}, \texttt{poisson}, \texttt{nb} [Negative Binomial NB2], and \texttt{gamma}) with native missing-value support (Figure~\ref{fig:arch}).
+
+Four core contributions power \texttt{autoPGLMM}:
+\begin{itemize}
+  \item \textbf{Exact $O(N)$ spectral Gaussian REML with analytical curvature SEs.} A one-time eigendecomposition $\mathbf{K} = \mathbf{Q}\operatorname{diag}(\mathbf{d})\mathbf{Q}^\top$ rotates all traits and covariates into an orthogonal basis where $\mathbf{V}_s = \sigma_{g,s}^2\mathbf{K} + \sigma_{e,s}^2\mathbf{I}_N$ becomes diagonal, reducing exact profile REML from $O(N^3)$ to $O(NP^2)$ per evaluation and delivering exact matches to \texttt{nlme::gls(corPagel)} and \texttt{sommer::mmer} alongside observed REML curvature standard errors for $h^2$ and $\rho$ in milliseconds.
+  \item \textbf{Compiled OpenMP Laplace + Spectral-EM REML for non-Gaussian PGLMMs.} For Binomial, Poisson, NB2, and Gamma traits, \texttt{pglmm\_laplace\_reml\_cpp()} pairs damped block-Schur Newton with exact spectral-EM REML variance-component updates incorporating fixed-effect REML projection, computing latent-scale heritabilities \citep{nakagawa2013general,devillemereuil2016general} plus both Schur observed and projected Huber--White sandwich confidence intervals \citep{white1982maximum}.
+  \item \textbf{Exact $O(NS^3)$ spectral multi-trait $\mathbf{G}$-matrix REML-EM with automatic Gavish--Donoho rank selection.} Exploiting the shared spectral rotation across all $S$ traits simultaneously, \texttt{pglmm\_multitrait\_gmatrix\_cpp()} estimates the full strictly positive-definite $S \times S$ additive-genetic covariance $\mathbf{G}$ and residual covariance $\mathbf{R}$ across OpenMP threads (420 variance/covariance parameters for $S=20$ on $N=2{,}000$ individuals in $0.44$\,s after a single eigendecomposition), paired with zero-CV Gavish--Donoho automatic low-rank $\mathbf{G}$-matrix denoising (\texttt{g\_rank = "auto"}; \citealt{meyer2005restricted,gavish2014optimal}).
+  \item \textbf{Clade- and family-disjoint Universal Inference.} To prevent phylogenetic or family-level data leakage \citep{roberts2017cross}, \texttt{split\_pglmm\_data()} partitions species or individuals into unrelated clades/families via spectral clustering of $\mathbf{K}$, enabling exact finite-sample Universal Inference e-values (\citealt{wasserman2020universal,wang2022false}) and paired predictive validation via \texttt{validate\_pglmm()}.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  box/.style={rectangle, rounded corners=4pt, draw=meeNavy, fill=meeLight, thick,
+              text width=3.55cm, align=center, minimum height=1.1cm, font=\small},
+  core/.style={rectangle, rounded corners=5pt, draw=meeTeal, fill=meeTeal!12, very thick,
+               text width=4.65cm, align=center, minimum height=1.25cm, font=\small\bfseries},
+  outbox/.style={rectangle, rounded corners=4pt, draw=meeCoral, fill=meeCoral!8, thick,
+                 text width=3.75cm, align=center, minimum height=1.1cm, font=\small},
+  arr/.style={-{Stealth[length=2.4mm]}, thick, color=meeNavy}
+]
+  \node[box] (in1) {\textbf{Relatedness Structure $\mathbf{K}$}\\Phylogeny (\texttt{ape::phylo}),\\Pedigree $\to \mathbf{A}$ ($O(N^2)$ C++),\\or Genomic GRM};
+  \node[box, below=0.55cm of in1] (in2) {\textbf{Trait Matrix $\mathbf{Y}$ ($N\times S$)}\\Gaussian, Binomial, Poisson,\\NB2, Gamma + native \texttt{NA}\\and exposure offsets};
+  \node[box, below=0.55cm of in2] (in3) {\textbf{Fixed Predictors $\mathbf{X}$}\\Adaptive covariates,\\ecological factors,\\allometry controls};
+
+  \node[core, right=1.1cm of in1, yshift=-0.1cm] (eng1) {1.\ One-Time Spectral Rotation\\{\normalfont\footnotesize $\mathbf{K} = \mathbf{Q}\operatorname{diag}(\mathbf{d})\mathbf{Q}^\top$,\\diagonalising $\sigma_g^2\mathbf{K} + \sigma_e^2\mathbf{I}_N$}};
+  \node[core, below=0.55cm of eng1] (eng2) {2.\ Compiled OpenMP REML Engines\\{\normalfont\footnotesize Gaussian $O(N)$ profile REML,\\Non-Gaussian Laplace-EM REML,\\Multi-trait $O(NS^3)$ $\mathbf{G}$-matrix EM}};
+  \node[core, below=0.55cm of eng2] (eng3) {3.\ Low-Rank \& Calibrated Inf.\\{\normalfont\footnotesize Gavish--Donoho $\mathbf{G}$-rank denoising,\\REML curvature + sandwich CIs,\\clade/family-disjoint UI}};
+
+  \node[outbox, right=1.1cm of eng1] (out1) {\textbf{Evolutionary Signals}\\Exact REML $\hat{h}^2$, Pagel's $\hat{\rho}$,\\variance components \&\\95\% curvature CIs};
+  \node[outbox, below=0.55cm of out1] (out2) {\textbf{Multi-Trait $\mathbf{G}$-Matrix}\\Strictly SPD $\hat{\mathbf{G}}, \hat{\mathbf{R}}$, genetic\\correlations $\hat{r}_G$, low-rank\\evolutionary axes};
+  \node[outbox, below=0.55cm of out2] (out3) {\textbf{Validated Associations}\\De-confounded fixed slopes\\(obs.\ \& sandwich 95\% CIs)\\+ disjoint UI $\log e$};
+
+  \draw[arr] (in1.east) -- (eng1.west);
+  \draw[arr] (in2.east) -- (eng2.west);
+  \draw[arr] (in3.east) -- (eng2.west);
+  \draw[arr] (eng1.south) -- (eng2.north);
+  \draw[arr] (eng2.south) -- (eng3.north);
+  \draw[arr] (eng1.east) -- (out1.west);
+  \draw[arr] (eng2.east) -- (out2.west);
+  \draw[arr] (eng3.east) -- (out3.west);
+\end{tikzpicture}%
+}
+\caption{Unified architecture of \texttt{autoPGLMM} v0.2.0. Phylogenies, pedigrees, and genomic relationship matrices enter a one-time spectral rotation powering compiled C++17 OpenMP Gaussian REML, non-Gaussian Laplace-REML, $O(NS^3)$ multi-trait $\mathbf{G}$-matrix EM with automatic low-rank denoising, and clade/family-disjoint Universal Inference.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Comparison of \texttt{autoPGLMM} v0.2.0 against major phylogenetic comparative and quantitative-genetic animal-model packages.}
+\label{tab:pglmm_comp}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Capability} & \textbf{\texttt{autoPGLMM}} & \textbf{\texttt{MCMCglmm}} & \textbf{\texttt{brms}} & \textbf{\texttt{phylolm}} & \textbf{\texttt{nlme::gls}} & \textbf{\texttt{sommer}} \\
+\midrule
+Phylogeny, Pedigree \& GRM & \textbf{All 3 ($O(N^2)$ ped)} & All 3 & All 3 & Phylo only & Phylo only & Ped/GRM \\
+Non-Gaussian PGLMM families & \textbf{5 (G/B/P/NB2/Gam)} & Multiple & Multiple & Bin/Pois GEE & Gaussian & Gaussian \\
+Multi-trait $\mathbf{G}$-matrix ($S\ge 10$) & \textbf{Yes ($O(NS^3)$ OpenMP)} & Slow MCMC & Very slow & No ($S=1$) & No ($S=1$) & Yes (AI-REML) \\
+Automatic low-rank $\mathbf{G}$-matrix & \textbf{Yes (Gavish--Donoho)} & Manual & Manual & No & No & Manual FA \\
+Exact REML + Curvature $h^2$ SE & \textbf{Yes} & Posterior SD & Posterior SD & ML only & REML & AI-REML \\
+Huber--White sandwich CIs & \textbf{Yes} & No & No & Bootstrap & No & No \\
+Clade/family-disjoint UI & \textbf{Yes} & No & No & No & No & No \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

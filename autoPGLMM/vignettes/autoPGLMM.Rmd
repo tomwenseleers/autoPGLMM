@@ -1,0 +1,78 @@
+---
+title: "Getting Started with autoPGLMM"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started with autoPGLMM}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 4.5)
+```
+
+`autoPGLMM` fits single- and multi-trait **Phylogenetic GLMMs** (`pglmm()`) and
+quantitative-genetic **animal models** (`animal_model()`) across Gaussian,
+Binomial, Poisson, Negative Binomial NB2, and Gamma traits in milliseconds to
+seconds—delivering calibrated frequentist confidence intervals and multi-trait
+$\mathbf{G}$-matrices without multi-day MCMC.
+
+## 1. Multi-Trait Pedigree Animal Model
+
+```{r animal-model}
+library(autoPGLMM)
+
+sim <- sim_pglmm(
+  N = 180L, S = 4L, mode = "pedigree", family = "gaussian",
+  h2 = 0.60, g_rank = 2L, Q = 2L, phylo_confound = 0.65, seed = 42L
+)
+
+fit <- animal_model(sim$Y, sim$pedigree, X = sim$X,
+                    multitrait = TRUE, g_rank = "auto", ncores = 2L)
+print(fit)
+heritability(fit)
+```
+
+## 2. Calibrated Fixed-Effect CIs & Multi-Trait Genetic Correlations
+
+```{r ci-and-g}
+head(confint(fit, parm = "fixed"), 8)
+round(fit$rG, 2)
+```
+
+## 3. Non-Gaussian Phylogenetic GLMMs (Poisson & Binomial)
+
+```{r nongauss}
+sim_ng <- sim_pglmm(N = 120L, S = 2L, mode = "phylo",
+                    family = c("poisson", "binomial"), h2 = 0.60, Q = 1L, seed = 7L)
+fit_ng <- pglmm(sim_ng$Y, sim_ng$K, X = sim_ng$X,
+                family = c("poisson", "binomial"), ncores = 2L)
+print(fit_ng)
+```
+
+## 4. Visualising the Additive Genetic G-Matrix
+
+```{r plot-g, eval = requireNamespace("ggplot2", quietly = TRUE)}
+plot(fit, type = "g_matrix")
+```
+
+## 5. Formula Interface, `emmeans`, `marginaleffects` & `DHARMa` Interoperability
+
+`pglmm()` also accepts standard R formulas (`y ~ trt + x1`) alongside the
+zero-overhead matrix API, and implements standard `stats` (`coef()`, `vcov()`,
+`fitted()`, `predict()`, `logLik()`, `simulate()`), `emmeans`, `marginaleffects`,
+`DHARMa`, and `generics` (`tidy()`, `glance()`) S3 methods:
+
+```{r ecosystem-pglmm, eval = requireNamespace("emmeans", quietly = TRUE) && requireNamespace("marginaleffects", quietly = TRUE)}
+set.seed(11)
+n_e <- 60L
+K_e <- stats::cov2cor(tcrossprod(matrix(rnorm(n_e * 8L), n_e, 8L)) + diag(2, n_e))
+df_e <- data.frame(trt = factor(rep(c("Control", "Treated"), length.out = n_e)),
+                   x1 = rnorm(n_e))
+df_e$y <- 1.0 + 0.9 * (df_e$trt == "Treated") + 0.8 * df_e$x1 +
+  as.numeric(t(chol(K_e)) %*% rnorm(n_e, sd = 0.6)) + rnorm(n_e, sd = 0.4)
+
+fit_fm <- pglmm(y ~ trt + x1, data = df_e, K = K_e, family = "gaussian", ncores = 1L)
+emmeans::emmeans(fit_fm, ~ trt)
+marginaleffects::avg_slopes(fit_fm, variables = "x1")
+```

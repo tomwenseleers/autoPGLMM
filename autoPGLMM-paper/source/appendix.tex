@@ -1,0 +1,55 @@
+\section{Exact Spectral Gaussian REML and Observed Curvature Variance}
+\label{app:gauss_reml}
+
+Let $\mathbf{K} \in \mathbb{S}^N_{+}$ have spectral decomposition $\mathbf{K} = \mathbf{Q}\operatorname{diag}(d_1,\dots,d_N)\mathbf{Q}^\top$ with $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}_N$ and $d_i \ge 0$. Under the Gaussian PGLMM/animal model $\mathbf{y}_s \sim \mathcal{N}_N(\mathbf{X}\boldsymbol{\beta}_s,\; \sigma_{\text{tot},s}^2 \mathbf{V}_s(h^2_s))$ where $\mathbf{V}_s(h^2_s) = h^2_s\mathbf{K} + (1 - h^2_s)\mathbf{I}_N$, orthogonal transformation $\tilde{\mathbf{y}}_s = \mathbf{Q}^\top\mathbf{y}_s$ and $\tilde{\mathbf{X}} = \mathbf{Q}^\top\mathbf{X}$ preserves the likelihood identically (since $|\det\mathbf{Q}| = 1$) while transforming $\mathbf{V}_s(h^2_s)$ into the diagonal matrix $\operatorname{diag}(v_1,\dots,v_N)$ with $v_i(h^2_s) = h^2_s d_i + (1 - h^2_s)$.
+
+For any fixed $h^2_s \in [0, 1)$, the weighted least-squares estimator $\hat{\boldsymbol{\beta}}_s(h^2_s) = (\tilde{\mathbf{X}}^\top \mathbf{D}_v^{-1}\tilde{\mathbf{X}})^{-1}\tilde{\mathbf{X}}^\top \mathbf{D}_v^{-1}\tilde{\mathbf{y}}_s$ (where $\mathbf{D}_v = \operatorname{diag}(v_1,\dots,v_N)$) and restricted residual variance $\hat{\sigma}^2_{\text{tot},s}(h^2_s) = \frac{1}{N-P}\sum_{i=1}^N (\tilde{y}_{i,s} - \tilde{\mathbf{x}}_i^\top\hat{\boldsymbol{\beta}}_s)^2 / v_i$ are available in closed form in $O(NP^2)$ operations. Substituting both into \citet{harville1977maximum}'s REML log-likelihood yields \eqref{eq:reml_profile}:
+\[
+  \ell_{\text{REML}}(h^2_s) = -\frac{1}{2}\left[(N-P)\log\!\big(2\pi \hat{\sigma}^2_{\text{tot},s}(h^2_s)\big) + \sum_{i=1}^N \log v_i(h^2_s) + \log\big|\tilde{\mathbf{X}}^\top \mathbf{D}_v^{-1}\tilde{\mathbf{X}}\big| + (N-P)\right].
+\]
+At the global maximiser $\hat{h}^2_s$, the observed REML Fisher information is $I_{\text{REML}}(\hat{h}^2_s) = -\partial^2 \ell_{\text{REML}}/\partial (h^2_s)^2 \big|_{\hat{h}^2_s}$ (evaluated to high accuracy via central second differences with step $\delta = 10^{-4}$ constrained inside $(0,1)$), giving $\widehat{\mathrm{SE}}(\hat{h}^2_s) = I_{\text{REML}}(\hat{h}^2_s)^{-1/2}$. The observed GLS covariance of $\hat{\boldsymbol{\beta}}_s$ is $\mathbf{V}_{\text{obs}} = \hat{\sigma}^2_{\text{tot},s}(\tilde{\mathbf{X}}^\top\mathbf{D}_v^{-1}\tilde{\mathbf{X}})^{-1}$, while the whitened-residual Huber--White sandwich covariance is
+\[
+  \mathbf{V}_{\text{sand}} = \frac{N}{N-P}\big(\tilde{\mathbf{X}}^\top\mathbf{D}_v^{-1}\tilde{\mathbf{X}}\big)^{-1} \left[\sum_{i=1}^N \frac{(\tilde{y}_{i,s} - \tilde{\mathbf{x}}_i^\top\hat{\boldsymbol{\beta}}_s)^2}{v_i^2}\,\tilde{\mathbf{x}}_i\tilde{\mathbf{x}}_i^\top\right] \big(\tilde{\mathbf{X}}^\top\mathbf{D}_v^{-1}\tilde{\mathbf{X}}\big)^{-1}.
+\]
+
+\section{Non-Gaussian Laplace Block-Schur Newton and Spectral-EM REML}
+\label{app:laplace_reml}
+
+For a non-Gaussian trait $\mathbf{y}_s$ with canonical link and total random effect $\mathbf{v}_s = \mathbf{u}_s + \mathbf{e}_s \sim \mathcal{N}_N(\mathbf{0}, \mathbf{V}_s)$ ($\mathbf{V}_s = \sigma_g^2\mathbf{K} + \sigma_e^2\mathbf{I}_N$), the penalised complete-data log-likelihood is
+\[
+  Q(\boldsymbol{\beta}_s, \mathbf{v}_s) = \sum_{i=1}^N \ell_f(y_{i,s};\, O_{i,s} + \mathbf{x}_i^\top\boldsymbol{\beta}_s + v_{i,s}, \psi_s) - \frac{1}{2}\mathbf{v}_s^\top\mathbf{V}_s^{-1}\mathbf{v}_s.
+\]
+With Fisher weight matrix $\mathbf{W} = \operatorname{diag}(w_1,\dots,w_N)$ and score vector $\mathbf{g} = \partial\ell_f/\partial\boldsymbol{\eta}$, the joint Hessian of $-Q$ is
+\[
+  \mathbf{H} = \begin{pmatrix} \mathbf{X}^\top\mathbf{W}\mathbf{X} & \mathbf{X}^\top\mathbf{W} \\ \mathbf{W}\mathbf{X} & \mathbf{W} + \mathbf{V}_s^{-1} \end{pmatrix}.
+\]
+Inside \texttt{pglmm\_laplace\_reml\_cpp()}, factorising $\mathbf{A} = \mathbf{W} + \mathbf{V}_s^{-1} = \mathbf{L}\mathbf{L}^\top$ yields the $P \times P$ Schur complement $\mathbf{H}_{\beta\beta}^{\text{marg}} = \mathbf{X}^\top\mathbf{W}\mathbf{X} - \mathbf{X}^\top\mathbf{W}\mathbf{A}^{-1}\mathbf{W}\mathbf{X}$ (whose inverse is the exact Laplace observed covariance $\mathbf{V}_{\text{obs}}(\hat{\boldsymbol{\beta}}_s)$) and the exact REML posterior covariance of $\mathbf{v}_s$ accounting for fixed-effect estimation:
+\[
+  \mathbf{C}_s = \mathbf{A}^{-1} + \mathbf{A}^{-1}\mathbf{W}\mathbf{X}\big(\mathbf{H}_{\beta\beta}^{\text{marg}}\big)^{-1}\mathbf{X}^\top\mathbf{W}\mathbf{A}^{-1}.
+\]
+In the spectral eigen-basis $\mathbf{Q}$, the conditional distribution of $(\tilde{u}_i, \tilde{e}_i)$ given $\tilde{v}_i = \tilde{u}_i + \tilde{e}_i$ satisfies $\E[\tilde{u}_i \mid \mathbf{y}_s] = \frac{\sigma_g^2 d_i}{v_i}\tilde{v}_i$, $\Var(\tilde{u}_i \mid \mathbf{y}_s) = \frac{\sigma_g^2 d_i \sigma_e^2}{v_i} + \left(\frac{\sigma_g^2 d_i}{v_i}\right)^2 \tilde{c}_{i,s}$ (where $v_i = \sigma_g^2 d_i + \sigma_e^2$ and $\tilde{c}_{i,s} = (\mathbf{Q}^\top\mathbf{C}_s\mathbf{Q})_{ii}$), yielding exact strictly positive EM-REML updates:
+\begin{align*}
+  \sigma_g^{2,\text{new}} &= \frac{1}{N_+} \sum_{i:\, d_i > \epsilon} \frac{1}{d_i}\left[\left(\frac{\sigma_g^2 d_i}{v_i}\right)^2 (\tilde{v}_i^2 + \tilde{c}_{i,s}) + \frac{\sigma_g^2 d_i \sigma_e^2}{v_i}\right], \\
+  \sigma_e^{2,\text{new}} &= \frac{1}{N} \sum_{i=1}^N \left[\left(\frac{\sigma_e^2}{v_i}\right)^2 (\tilde{v}_i^2 + \tilde{c}_{i,s}) + \frac{\sigma_g^2 d_i \sigma_e^2}{v_i}\right].
+\end{align*}
+
+\section{Proof of Monotone SPD $O(NS^3)$ Multi-Trait $\mathbf{G}$-Matrix EM Updates}
+\label{app:gmat_em}
+
+Under \eqref{eq:pglmm_multi}, applying the orthogonal transform $\mathbf{Q}^\top$ to the $N \times S$ residual matrix $\mathbf{R}_{\text{res}} = \mathbf{Y} - \mathbf{X}\mathbf{B}$ produces rows $\tilde{\mathbf{r}}_i = \tilde{\mathbf{u}}_i + \tilde{\mathbf{e}}_i \in \mathbb{R}^S$ ($i = 1,\dots,N$) that are mutually independent across $i$ with $\tilde{\mathbf{u}}_i \sim \mathcal{N}_S(\mathbf{0}, d_i\mathbf{G})$ and $\tilde{\mathbf{e}}_i \sim \mathcal{N}_S(\mathbf{0}, \mathbf{R})$ independently. Let $\mathbf{V}_i = d_i\mathbf{G} + \mathbf{R} \succ 0$. By standard multivariate Gaussian conditioning:
+\begin{align*}
+  \hat{\mathbf{u}}_i &= \E[\tilde{\mathbf{u}}_i \mid \tilde{\mathbf{r}}_i] = (d_i\mathbf{G})\mathbf{V}_i^{-1}\tilde{\mathbf{r}}_i, \\
+  \hat{\mathbf{e}}_i &= \E[\tilde{\mathbf{e}}_i \mid \tilde{\mathbf{r}}_i] = \mathbf{R}\mathbf{V}_i^{-1}\tilde{\mathbf{r}}_i = \tilde{\mathbf{r}}_i - \hat{\mathbf{u}}_i, \\
+  \Cov(\tilde{\mathbf{u}}_i \mid \tilde{\mathbf{r}}_i) &= d_i\mathbf{G} - (d_i\mathbf{G})\mathbf{V}_i^{-1}(d_i\mathbf{G}) = (d_i\mathbf{G})\mathbf{V}_i^{-1}(\mathbf{V}_i - d_i\mathbf{G}) = (d_i\mathbf{G})\mathbf{V}_i^{-1}\mathbf{R} = \mathbf{R}\mathbf{V}_i^{-1}(d_i\mathbf{G}) \equiv \mathbf{C}_{\text{cond},i}.
+\end{align*}
+By identical symmetry, $\Cov(\tilde{\mathbf{e}}_i \mid \tilde{\mathbf{r}}_i) = \mathbf{R} - \mathbf{R}\mathbf{V}_i^{-1}\mathbf{R} = \mathbf{R}\mathbf{V}_i^{-1}(d_i\mathbf{G}) = \mathbf{C}_{\text{cond},i}$. Notice that $\mathbf{C}_{\text{cond},i} \succ 0$ whenever $d_i > 0$, $\mathbf{G} \succ 0$, and $\mathbf{R} \succ 0$. Maximising the complete-data expected log-likelihood $\E\big[-\frac{1}{2}\sum_{d_i>0}(\log|d_i\mathbf{G}| + d_i^{-1}\tilde{\mathbf{u}}_i^\top\mathbf{G}^{-1}\tilde{\mathbf{u}}_i) - \frac{1}{2}\sum_{i=1}^N (\log|\mathbf{R}| + \tilde{\mathbf{e}}_i^\top\mathbf{R}^{-1}\tilde{\mathbf{e}}_i) \mid \tilde{\mathbf{R}}_{\text{res}}\big]$ with respect to $(\mathbf{G}, \mathbf{R})$ immediately produces \eqref{eq:gmat_em}. Because every summand is symmetric positive semidefinite and $\mathbf{C}_{\text{cond},i} \succ 0$, both $\mathbf{G}^{\text{new}}$ and $\mathbf{R}^{\text{new}}$ remain strictly positive definite at every iteration and increase the exact multivariate log-likelihood monotonically.
+
+\section{Finite-Sample Validity of Clade- and Family-Disjoint Universal Inference}
+\label{app:pglmm_ui}
+
+\begin{proposition}[Clade/Family-Disjoint Split Likelihood-Ratio Validity]
+Let $\mathcal{D}_1$ and $\mathcal{D}_2$ partition the $N$ species or individuals into two blocks having zero cross-block genetic covariance ($\mathbf{K}_{12} = \mathbf{0}$, achieved strictly for unrelated pedigree families and approximately for deep basal phylogenetic clades via spectral clustering of $\mathbf{K}$). Let $\hat{\theta}_1$ be any PGLMM/animal model fitted exclusively on $\mathcal{D}_1$, and let $\hat{\theta}_{0,\mathcal{D}_2} = \arg\max_{\theta \in \Theta_0} \ell_{\mathcal{D}_2}(\theta)$ maximise the exact marginal log-likelihood on $\mathcal{D}_2$ over the composite null $\Theta_0$ (either $H_0: \boldsymbol{\beta}_{\text{non-int}} = \mathbf{0}$ or $H_0: \sigma_g^2 = 0$). Then $E_{\text{UI}} = \exp(\ell_{\mathcal{D}_2}(\hat{\theta}_1) - \ell_{\mathcal{D}_2}(\hat{\theta}_{0,\mathcal{D}_2}))$ satisfies $\E_{\theta^*}[E_{\text{UI}}] \le 1$ and $\Prob_{\theta^*}(E_{\text{UI}} \ge 1/\alpha) \le \alpha$ for every $\theta^* \in \Theta_0$ and $\alpha \in (0,1)$ \citep{wasserman2020universal,wang2022false}.
+\end{proposition}
+\begin{proof}
+Because $\mathbf{K}_{12} = \mathbf{0}$, observations in $\mathcal{D}_2$ are statistically independent of $\mathcal{D}_1$, so $\hat{\theta}_1$ is fixed conditional on $\mathcal{D}_1$. Deterministically $\ell_{\mathcal{D}_2}(\hat{\theta}_{0,\mathcal{D}_2}) \ge \ell_{\mathcal{D}_2}(\theta^*)$, whence $\E_{\theta^*}[E_{\text{UI}} \mid \mathcal{D}_1] \le \E_{\theta^*}[p_{\hat{\theta}_1}(\mathcal{D}_2)/p_{\theta^*}(\mathcal{D}_2) \mid \mathcal{D}_1] = 1$. Taking expectation over $\mathcal{D}_1$ and applying Markov's inequality establishes $\Prob_{\theta^*}(E_{\text{UI}} \ge 1/\alpha) \le \alpha$.
+\end{proof}

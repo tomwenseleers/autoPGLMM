@@ -1,0 +1,76 @@
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Unified Single- and Multi-Trait PGLMM / Animal Model}
+\label{sec:meth_model}
+
+Let $\mathbf{Y} \in (\mathbb{R} \cup \{\texttt{NA}\})^{N \times S}$ contain $S \ge 1$ phenotypic or ecological traits measured on $N$ species or individuals, $\mathbf{X} \in \mathbb{R}^{N \times P}$ denote fixed predictors (including intercept), $\mathbf{O} \in \mathbb{R}^{N \times S}$ denote known offsets (such as log sampling effort), and $\mathbf{K} \in \mathbb{S}^N_{+}$ denote the $N \times N$ relatedness covariance matrix. Users may supply $\mathbf{K}$ directly as a genomic relationship matrix \citep{vanraden2008efficient}, an \texttt{ape::phylo} object converted via \texttt{ape::vcv(phy, corr = TRUE)} \citep{paradis2019ape}, or a 3-column pedigree data frame \texttt{(id, sire, dam)} converted in compiled $O(N^2)$ tabular C++ via \texttt{pedigree\_to\_A\_cpp()} implementing Henderson's exact recurrence \citep{henderson1976simple}.
+
+For each trait $s \in \{1,\dots,S\}$ with observation family $f \in \{\texttt{gaussian}, \texttt{binomial}, \texttt{poisson}, \texttt{nb}, \texttt{gamma}\}$ and canonical link $g$, the latent linear predictor is
+\begin{equation}
+  \boldsymbol{\eta}_s = \mathbf{O}_{\cdot,s} + \mathbf{X}\boldsymbol{\beta}_s + \mathbf{u}_s + \mathbf{e}_s,
+  \label{eq:pglmm_eta}
+\end{equation}
+where $\mathbf{u}_s \sim \mathcal{N}_N(\mathbf{0}, \sigma_{g,s}^2 \mathbf{K})$ represents the phylogenetically or genetically structured additive breeding value, and $\mathbf{e}_s \sim \mathcal{N}_N(\mathbf{0}, \sigma_{e,s}^2 \mathbf{I}_N)$ represents unstructured residual (environmental or overdispersion) variation. Across $S > 1$ Gaussian traits (or the converged Laplace working pseudo-traits of non-Gaussian responses), the multivariate animal model couples traits via the $S \times S$ additive-genetic covariance matrix $\mathbf{G}$ and residual covariance matrix $\mathbf{R}$:
+\begin{equation}
+  \operatorname{vec}(\mathbf{U}) \sim \mathcal{N}_{NS}(\mathbf{0},\; \mathbf{G} \otimes \mathbf{K}), \qquad
+  \operatorname{vec}(\mathbf{E}) \sim \mathcal{N}_{NS}(\mathbf{0},\; \mathbf{R} \otimes \mathbf{I}_N),
+  \label{eq:pglmm_multi}
+\end{equation}
+with trait heritabilities $h^2_s = G_{ss}/(G_{ss} + R_{ss})$ (or Pagel's $\rho_s$ when $\mathbf{K}$ is scaled to unit diagonal) and genetic correlations $r_{G,st} = G_{st}/\sqrt{G_{ss}G_{tt}}$.
+
+\subsection{Exact $O(N)$ Spectral Gaussian REML and Curvature Standard Errors}
+\label{sec:meth_gauss}
+
+Computing a single eigendecomposition $\mathbf{K} = \mathbf{Q}\operatorname{diag}(\mathbf{d})\mathbf{Q}^\top$ ($d_i \ge 0$, $\mathbf{Q}^\top\mathbf{Q} = \mathbf{I}_N$) and rotating $\tilde{\mathbf{Y}} = \mathbf{Q}^\top\mathbf{Y}$, $\tilde{\mathbf{X}} = \mathbf{Q}^\top\mathbf{X}$ diagonalises the marginal covariance $\mathbf{V}_s = \sigma_{\text{tot},s}^2\big[h^2_s \mathbf{K} + (1 - h^2_s)\mathbf{I}_N\big]$ identically into independent scalar weights $v_i(h^2_s) = h^2_s d_i + (1 - h^2_s)$ \citep{lippert2011fast,zhou2012genome}. For every trait $s$ in parallel across OpenMP threads, \texttt{pglmm\_gaussian\_spectral\_cpp()} evaluates the exact restricted maximum likelihood (REML; \citealt{patterson1971recovery,harville1977maximum}) profile objective
+\begin{equation}
+  \ell_{\text{REML}}(h^2_s) = -\frac{1}{2}\left[(N - P)\log\!\big(2\pi \hat{\sigma}^2_{\text{tot},s}(h^2_s)\big) + \sum_{i=1}^N \log v_i(h^2_s) + \log\big|\tilde{\mathbf{X}}^\top \mathbf{V}_s^{-1}\tilde{\mathbf{X}}\big| + (N - P)\right]
+  \label{eq:reml_profile}
+\end{equation}
+in $O(NP^2)$ operations—reducing exact REML from $O(N^3)$ per step to linear time in $N$. A 25-point grid search over $h^2_s \in [0, 1]$ followed by Brent golden-section refinement locates the global REML optimum to $10^{-9}$ tolerance without local-minimum trapping. Exact observed Fisher curvature $-\partial^2 \ell_{\text{REML}}/\partial (h^2_s)^2$ provides analytical standard errors for $\hat{h}^2_s$ and $\hat{\rho}_s$, paired with exact GLS covariance $(\tilde{\mathbf{X}}^\top\mathbf{V}_s^{-1}\tilde{\mathbf{X}})^{-1}\hat{\sigma}^2_{\text{tot},s}$ and spectral-residual Huber--White sandwich covariance for $\hat{\boldsymbol{\beta}}_s$ (Appendix~S1). Traits with missing values are seamlessly restricted to their observed sub-index with exact sub-matrix rotation.
+
+\subsection{Compiled OpenMP Laplace + Spectral-EM REML for Non-Gaussian PGLMMs}
+\label{sec:meth_nongaus}
+
+For \texttt{binomial}, \texttt{poisson}, \texttt{nb}, and \texttt{gamma} responses, the marginal likelihood $\int p(\mathbf{y}_s \mid \boldsymbol{\eta}_s)\,\mathcal{N}(\mathbf{v}_s;\, \mathbf{0}, \mathbf{V}_s)\,d\mathbf{v}_s$ (where $\mathbf{v}_s = \mathbf{u}_s + \mathbf{e}_s$) is approximated via exact Laplace integration \citep{breslow1993approximate,kass1989approximate} inside \texttt{pglmm\_laplace\_reml\_cpp()}:
+\begin{enumerate}
+  \item \textbf{Inner damped block-Schur Newton:} Given current variance components $(\sigma_{g,s}^2, \sigma_{e,s}^2)$ with prior precision $\mathbf{V}_s^{-1} = \mathbf{Q}\operatorname{diag}((\sigma_{g,s}^2 d_i + \sigma_{e,s}^2)^{-1})\mathbf{Q}^\top$, Newton's method jointly maximises $\ell(\mathbf{y}_s \mid \mathbf{O}_s + \mathbf{X}\boldsymbol{\beta}_s + \mathbf{v}_s) - \frac{1}{2}\mathbf{v}_s^\top\mathbf{V}_s^{-1}\mathbf{v}_s$ using exact analytical Fisher weights $\mathbf{W}_s = \operatorname{diag}(w_{i,s})$ and Armijo backtracking, yielding mode $(\hat{\boldsymbol{\beta}}_s, \hat{\mathbf{v}}_s)$ and inverse Hessian block $\mathbf{C}_s = \big[(\mathbf{W}_s + \mathbf{V}_s^{-1}) - \mathbf{W}_s\mathbf{X}(\mathbf{X}^\top\mathbf{W}_s\mathbf{X})^{-1}\mathbf{X}^\top\mathbf{W}_s\big]^{-1}$ (which includes the exact REML projection for estimating $\boldsymbol{\beta}_s$).
+  \item \textbf{Outer spectral-EM REML variance updates:} Rotating $\tilde{\mathbf{v}}_s = \mathbf{Q}^\top\hat{\mathbf{v}}_s$ and $\tilde{c}_{i,s} = (\mathbf{Q}^\top\mathbf{C}_s\mathbf{Q})_{ii}$ yields closed-form strictly positive monotone EM-REML updates for $(\sigma_{g,s}^2, \sigma_{e,s}^2)$ (Appendix~S2), plus profiled NB2/Gamma dispersion updates.
+  \item \textbf{Latent-scale heritability and robust CIs:} Following \citet{nakagawa2013general} and \citet{devillemereuil2016general}, latent-scale phylogenetic heritability is computed as $h^2_{\text{lat},s} = \hat{\sigma}_{g,s}^2 / (\hat{\sigma}_{g,s}^2 + \hat{\sigma}_{e,s}^2 + V_{\text{dist}})$ (with $V_{\text{dist}} = \pi^2/3$ for Binomial--logit, $\log(1 + 1/\bar{\mu}_s)$ for Poisson--log, $\log(1 + 1/\bar{\mu}_s + 1/\hat{\theta}_s)$ for NB2, and $\psi_1(\hat{\phi}_s)$ for Gamma). Fixed-effect uncertainty is reported via both the Schur-complement observed covariance $(\mathbf{X}^\top\mathbf{W}_{\text{marg},s}\mathbf{X})^{-1}$ and the projected Huber--White sandwich covariance \citep{white1982maximum}.
+\end{enumerate}
+
+\subsection{Exact $O(NS^3)$ Multi-Trait $\mathbf{G}$-Matrix REML-EM and Gavish--Donoho Low-Rank Denoising}
+\label{sec:meth_gmat}
+
+In the spectral basis $\tilde{\mathbf{R}}_{\text{res}} = \mathbf{Q}^\top(\mathbf{Y} - \mathbf{X}\hat{\mathbf{B}}) \in \mathbb{R}^{N \times S}$ (where rows $\tilde{\mathbf{r}}_i \in \mathbb{R}^S$ are strictly independent across $i = 1,\dots,N$ with exact marginal distribution $\tilde{\mathbf{r}}_i \sim \mathcal{N}_S(\mathbf{0},\; d_i\mathbf{G} + \mathbf{R})$), the $NS \times NS$ coupled Kronecker likelihood decouples completely into $N$ tiny $S \times S$ matrices \citep{zhou2014efficient}.
+
+Inside \texttt{pglmm\_multitrait\_gmatrix\_cpp()}, each EM iteration loops in parallel across OpenMP threads over $i = 1,\dots,N$, factoring $\mathbf{V}_i = d_i\mathbf{G} + \mathbf{R}$ ($S \times S$ Cholesky, $O(S^3)$) and evaluating the exact conditional breeding value $\hat{\mathbf{u}}_i = d_i\mathbf{G}\mathbf{V}_i^{-1}\tilde{\mathbf{r}}_i$, conditional residual $\hat{\mathbf{e}}_i = \mathbf{R}\mathbf{V}_i^{-1}\tilde{\mathbf{r}}_i$, and shared conditional covariance $\mathbf{C}_{\text{cond},i} = \mathbf{R}\mathbf{V}_i^{-1}(d_i\mathbf{G})$ (Appendix~S3). Exact closed-form M-step updates
+\begin{equation}
+  \mathbf{G}^{\text{new}} = \frac{1}{N_+} \sum_{i:\,d_i > \epsilon} \frac{1}{d_i}\big(\hat{\mathbf{u}}_i\hat{\mathbf{u}}_i^\top + \mathbf{C}_{\text{cond},i}\big), \qquad
+  \mathbf{R}^{\text{new}} = \frac{1}{N} \sum_{i=1}^N \big(\hat{\mathbf{e}}_i\hat{\mathbf{e}}_i^\top + \mathbf{C}_{\text{cond},i}\big)
+  \label{eq:gmat_em}
+\end{equation}
+guarantee strictly positive-definite $(\hat{\mathbf{G}}, \hat{\mathbf{R}})$ and monotone log-likelihood ascent at every sweep in $O(NS^3)$ total time—handling $S = 20$ traits across $N = 2{,}000$ individuals in under half a second.
+
+When \texttt{g\_rank = "auto"} (or a user-specified integer $r_G < S$), \texttt{autoPGLMM} denoises the high-dimensional $\mathbf{G}$-matrix using the scale-invariant optimal hard singular-value threshold of \citet{gavish2014optimal} applied to the whitened genetic correlation spectrum $\mathbf{R}^{-1/2}\hat{\mathbf{G}}\mathbf{R}^{-1/2}$, retaining the exact number of biologically distinguishable genetic eigen-axes (genetic lines of least resistance; \citealt{meyer2005restricted,blows2007tale,kirkpatrick2009patterns}) without nested likelihood-ratio grids. Algorithm~1 summarises the unified workflow.
+
+\begin{algbox}{1}{Unified Spectral REML, Laplace-EM, and Multi-Trait $\mathbf{G}$-Matrix PGLMM (\code{pglmm()})}
+\label{alg:autopglmm}
+\textbf{Input:} Trait matrix $\mathbf{Y} \in (\mathbb{R}\cup\{\texttt{NA}\})^{N\times S}$, relatedness $\mathbf{K}$ (or \texttt{phylo} / pedigree), predictors $\mathbf{X}$, offsets $\mathbf{O}$, family, \texttt{multitrait}, \texttt{g\_rank}, OpenMP threads $T$.
+\begin{enumerate}
+  \item \textbf{Relatedness \& One-Time Spectral Rotation:} Build $\mathbf{K}$ (via \texttt{ape::vcv} or $O(N^2)$ \texttt{pedigree\_to\_A\_cpp()}) and compute one-time eigendecomposition $\mathbf{K} = \mathbf{Q}\operatorname{diag}(\mathbf{d})\mathbf{Q}^\top$.
+  \item \textbf{Single-Trait Exact REML / Laplace-EM (OpenMP across $S$ traits):}
+  \begin{enumerate}
+    \item If \texttt{family = "gaussian"}, run $O(N)$ spectral profile REML \eqref{eq:reml_profile} with Brent refinement to obtain exact $(\hat{\boldsymbol{\beta}}_s, \hat{h}^2_s, \hat{\sigma}^2_{g,s}, \hat{\sigma}^2_{e,s})$ and curvature/sandwich SEs.
+    \item If \texttt{family} $\in \{\texttt{binomial}, \texttt{poisson}, \texttt{nb}, \texttt{gamma}\}$, alternate damped block-Schur Laplace Newton with closed-form spectral-EM REML variance updates to convergence; compute latent-scale $h^2_{\text{lat},s}$ and Schur + sandwich SEs.
+  \end{enumerate}
+  \item \textbf{Multi-Trait $O(NS^3)$ $\mathbf{G}$-Matrix REML-EM (if $S > 1$ and \texttt{multitrait = TRUE}):} Rotate trait residuals $\tilde{\mathbf{R}}_{\text{res}} = \mathbf{Q}^\top(\mathbf{Y} - \mathbf{X}\hat{\mathbf{B}})$ (or Laplace working pseudo-traits); iterate OpenMP-parallelised exact SPD EM updates \eqref{eq:gmat_em} interleaved with GLS refits of $\hat{\mathbf{B}}$; apply optional Gavish--Donoho low-rank denoising to $\hat{\mathbf{G}}$.
+  \item \textbf{Clade/Family-Disjoint Validation (\code{validate\_pglmm()}):} Partition tips/individuals into unrelated blocks via spectral clustering of $\mathbf{K}$; compute exact composite-null Universal Inference e-value $E_{\text{UI}}$ and paired predictive $t$-test for fixed effects or phylogenetic/genetic signal.
+\end{enumerate}
+\textbf{Output:} Exact REML $(\hat{\mathbf{B}}, \hat{h}^2, \hat{\rho}, \hat{\mathbf{G}}, \hat{\mathbf{R}}, \hat{r}_G)$, breeding-value BLUPs $\hat{\mathbf{U}}$, calibrated 95\% CIs, and validation statistics.
+\end{algbox}
+
+\subsection{Clade- and Family-Disjoint Universal Inference}
+\label{sec:meth_ui}
+
+Standard random train/test splits of phylogenetic or pedigreed data place sister taxa or full siblings on opposite sides of the split, violating out-of-sample independence and inflating false-positive validation rates \citep{roberts2017cross}. \texttt{split\_pglmm\_data()} instead applies spectral clustering to the relatedness matrix $\mathbf{K}$ to group closely related clades or pedigree families together before assigning whole clusters to strictly disjoint training ($\mathcal{D}_1$) and validation ($\mathcal{D}_2$) sets. \texttt{validate\_pglmm()} then evaluates the exact Gaussian marginal or Laplace marginal log-likelihood on $\mathcal{D}_2$ under both exact composite-null Universal Inference (\texttt{null\_mode = "val\_refit"}; \citealt{wasserman2020universal,wang2022false}, Appendix~S4) and paired predictive testing (\texttt{null\_mode = "train\_refit"}), supporting both fixed-effect tests ($H_0: \boldsymbol{\beta}_{\text{non-int}} = \mathbf{0}$) and phylogenetic/genetic signal tests ($H_0: \sigma_g^2 = 0$).

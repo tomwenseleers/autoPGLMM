@@ -1,0 +1,61 @@
+---
+title: "Five-Package Competitor Benchmarks, Comparative Evolution & 2,000x20 Animal Model"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Five-Package Competitor Benchmarks, Comparative Evolution & 2,000x20 Animal Model}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+All results are reproducible via `benchmarks/01_simulation_benchmarks.R`,
+`benchmarks/02_carnivora_and_animal2000.R`, and `benchmarks/03_competitor_benchmarks.R`.
+
+## 1. Five-Package Head-to-Head Competitor Benchmarks
+
+Across Gaussian phylogenies ($N=200$), non-Gaussian Poisson PGLMMs ($N=150$),
+and 5-trait pedigree animal models ($N=160$), `autoPGLMM` reproduces exact
+REML estimates from `nlme::gls(corPagel)` and `sommer::mmer` to all four
+decimal places (`0.8161`, SE `0.04766`, $h^2 = 0.6261$) in `<0.01 s`, runs
+**566x faster than `MCMCglmm`** on Poisson PGLMMs (`0.03 s` vs. `16.97 s`)
+while avoiding `phyloglm`'s GEE slope bias (`0.688` vs. `1.159`, true `0.65`),
+and runs **5,781x faster than `MCMCglmm`** on 5-trait $\mathbf{G}$-matrix
+estimation (`0.02 s` vs. `115.62 s`) with higher genetic-correlation fidelity
+($r = 0.923$ vs. $0.911$).
+
+![Five-package competitor benchmarks](figures/fig3_competitor_benchmarks.png)
+
+## 2. Adversarial Phylogenetic & Animal-Model Coverage Benchmarks
+
+* **Gaussian 5-trait pedigree animal model (20 reps, 0.022 s mean fit):**
+  94.5% (observed) / 94.0% (sandwich) fixed-effect coverage, $\bar{\hat{h}}^2 = 0.591$
+  (true 0.600) with **exact 95.0% heritability CI coverage**, and multi-trait
+  genetic-correlation recovery **$r(\hat{r}_G, r_G^*) = 0.963$**.
+* **Non-Gaussian Poisson PGLMM under phylogenetic confounding (15 reps, 0.19 s):**
+  **93.3%** fixed-effect 95% CI coverage vs. **23.3%** for a naive Poisson GLM.
+* **100-replicate family-disjoint null signal validation:** **0/100 (0.0%)**
+  under exact Universal Inference (`val_refit`) and **3/100 (3.0%)** under
+  paired predictive validation (`train_refit`).
+
+![Adversarial phylogenetic and animal-model coverage benchmarks](figures/fig1_pglmm_simulation.png)
+
+## 3. Comparative Evolution (`carnivora` & `dune`) & 2,000 x 20 Animal Model
+
+* **Exact 5-digit numerical concordance with `nlme::gls(corPagel)`** on
+  `ape::carnivora` (`LogBrain ~ LogBodyMass`): slope `0.88505` (SE `0.04391`),
+  Pagel signal `0.3218` in `<0.01 s`.
+* **Dutch Dune Meadow Plant Phylogeny (`vegan::dune` + `dune.phylodis`):**
+  Negative Binomial NB2 PGLMM across 30 meadow species runs in `<0.01 s`
+  ($\hat{h}^2 = 0.345$, moisture preference slope `-0.277`, SE `0.170`).
+* **2,000-individual x 20-trait pedigree animal model (420 covariance parameters):**
+  Pedigree-to-$\mathbf{A}$ construction takes **0.31 s**, one-time spectral
+  decomposition takes **6.19 s**, and the full 20-trait spectral REML +
+  $20 \times 20$ $\mathbf{G}$-matrix estimation finishes in **0.44 s on 8 threads**
+  (1.68 s on 1 thread), recovering all 190 genetic correlations at **$r = 0.9973$**
+  (low-rank $\hat{\mathbf{G}}$: **$r = 0.9981$**, exact auto rank **3/3**) and
+  mean $\hat{h}^2 = 0.551$ (true `0.550`).
+
+![Real mammalian evolution and 2,000-individual 20-trait animal model](figures/fig2_carnivora_and_animal2000.png)

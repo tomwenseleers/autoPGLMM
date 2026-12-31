@@ -2,6 +2,8 @@
 
 S3method(coef,autoPGLMM)
 S3method(confint,autoPGLMM)
+S3method(effects::Effect, autoPGLMM)
+S3method(effects::effSources, autoPGLMM)
 S3method(emmeans::emm_basis, autoPGLMM)
 S3method(emmeans::recover_data, autoPGLMM)
 S3method(fitted,autoPGLMM)

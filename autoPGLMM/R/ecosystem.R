@@ -221,6 +221,43 @@ get_data.autoPGLMM <- function(x, ...) {
   NULL
 }
 
+.pglmm_effects_sources <- function(mod, trait = 1L, vcov_type = "observed") {
+  idx <- .pglmm_resolve_trait(mod, trait)
+  fam_name <- tolower(as.character(mod$family[min(idx, length(mod$family))]))
+  fam_eff <- switch(fam_name,
+    gaussian = stats::gaussian(),
+    binomial = stats::binomial(),
+    poisson = stats::poisson(),
+    nb = stats::quasipoisson("log"),
+    gamma = stats::Gamma("log"),
+    stats::gaussian()
+  )
+  f_fix <- formula.autoPGLMM(mod)
+  df_eff <- model.frame.autoPGLMM(mod)
+  df_eff$.pglmm_eff_y <- if (fam_eff$family == "binomial") rep(c(0, 1), length.out = nrow(df_eff)) else if (fam_eff$family == "quasibinomial") rep(0.5, nrow(df_eff)) else rep(1.0, nrow(df_eff))
+  f_eff <- stats::update(f_fix, .pglmm_eff_y ~ .)
+  cl <- call("glm", formula = f_eff, data = df_eff, family = fam_eff)
+  if (!is.null(mod$contrasts)) cl$contrasts <- mod$contrasts
+  list(
+    formula = f_eff,
+    call = cl,
+    family = fam_eff,
+    coefficients = coef.autoPGLMM(mod, trait = idx),
+    vcov = as.matrix(vcov.autoPGLMM(mod, trait = idx, type = vcov_type))
+  )
+}
+
+#' @rawNamespace S3method(effects::effSources, autoPGLMM)
+effSources.autoPGLMM <- function(mod) {
+  .pglmm_effects_sources(mod)
+}
+
+#' @rawNamespace S3method(effects::Effect, autoPGLMM)
+Effect.autoPGLMM <- function(focal.predictors, mod, trait = 1L, vcov_type = "observed", ...) {
+  src <- .pglmm_effects_sources(mod, trait = trait, vcov_type = vcov_type)
+  effects::Effect.default(focal.predictors, mod, ..., sources = src)
+}
+
 #' @rawNamespace S3method(generics::tidy, autoPGLMM)
 tidy.autoPGLMM <- function(x, conf.int = FALSE, conf.level = 0.95, type = "observed", ...) {
   ci <- confint.autoPGLMM(x, parm = "fixed", level = conf.level, type = type)

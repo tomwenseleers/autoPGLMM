@@ -1,4 +1,4 @@
-﻿# autoPGLMM
+# autoPGLMM
 
 **Fast Multi-Trait Phylogenetic and Quantitative-Genetic Animal-Model GLMMs via Spectral REML and Compiled Laplace-EM**
 
@@ -6,7 +6,7 @@
 
 * **Documentation & Vignettes:** https://tomwenseleers.github.io/autoPGLMM/
 * **GitHub Repository:** https://github.com/tomwenseleers/autoPGLMM
-* **Manuscript (*Methods in Ecology and Evolution* format, 18 pp.):** [autoPGLMM.pdf](autoPGLMM-paper/autoPGLMM.pdf)
+* **Preliminary manuscript draft (potential target journal: *Methods in Ecology and Evolution*, 18 pp.):** [autoPGLMM.pdf](autoPGLMM-paper/autoPGLMM.pdf)
 
 ---
 
@@ -26,9 +26,9 @@ fit <- animal_model(sim$Y, sim$pedigree, X = sim$X,
 print(fit)
 heritability(fit)
 
-# Formula interface + native emmeans / marginaleffects / DHARMa interoperability
+# Formula interface + native emmeans / marginaleffects / effects / DHARMa interoperability
 # fit_fm <- pglmm(y ~ trt + x1, data = df, K = K, family = "gaussian")
-# emmeans::emmeans(fit_fm, ~ trt); marginaleffects::avg_slopes(fit_fm, variables = "x1")
+# emmeans::emmeans(fit_fm, ~ trt); plot(effects::allEffects(fit_fm)); marginaleffects::avg_slopes(fit_fm, variables = "x1")
 ```
 
 ---
@@ -62,4 +62,4 @@ heritability(fit)
 
 ## Acknowledgements
 
-Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the authors' own, and the authors take full responsibility for the work presented here.
+Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimise and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.

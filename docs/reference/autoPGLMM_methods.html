@@ -61,6 +61,46 @@
 
 </dl></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Avian life-history phylogenetic GLMM across 140 bird species</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">140L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.62</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.6</span>, seed <span class="op">=</span> <span class="fl">64L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log_mass"</span>, <span class="st">"wing_len"</span>, <span class="st">"tarsus_len"</span>, <span class="st">"clutch_log"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"latitude"</span>, <span class="st">"elevation"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="pglmm.html">pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sim</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>  multitrait <span class="op">=</span> <span class="cn">TRUE</span>, g_rank <span class="op">=</span> <span class="st">"auto"</span>, tol <span class="op">=</span> <span class="fl">1e-4</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Compact overview via print() and heritability table via summary()</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPGLMM fit (phylogenetic / animal-model GLMM)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 140 | Traits: 4 | Fixed terms: 3 | Converged: TRUE (0.000s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Total REML log-likelihood: -556.43 | Mean h2/signal: 0.534 (range 0.251..0.745)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Multi-trait G-matrix: 4x4 (rank=auto -&gt; 1) | mean |rG|=0.308</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPGLMM fit (phylogenetic / animal-model GLMM)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 140 | Traits: 4 | Fixed terms: 3 | Converged: TRUE (0.000s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Total REML log-likelihood: -556.43 | Mean h2/signal: 0.534 (range 0.251..0.745)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Multi-trait G-matrix: 4x4 (rank=auto -&gt; 1) | mean |rG|=0.308</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Heritability / phylogenetic signal summary:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       trait   family  sigma2_g  sigma2_e        h2        se     lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    log_mass gaussian 0.1473798 0.4389713 0.2513508 0.1716822 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    wing_len gaussian 0.3791473 0.3412779 0.5262827 0.3852442 0.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  tarsus_len gaussian 0.5665271 0.3584473 0.6124787 0.2266103 0.1683306</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  clutch_log gaussian 0.9106373 0.3112404 0.7452769 0.1429799 0.4650415</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.5878417</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1.0000000</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

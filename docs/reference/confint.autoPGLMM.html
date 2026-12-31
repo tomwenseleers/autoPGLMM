@@ -82,6 +82,70 @@
     <p>A data frame of estimates, standard errors, confidence intervals, and p-values.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Calibrated 95% CIs under strong phylogenetic confounding between climate</span></span></span>
+<span class="r-in"><span><span class="co"># covariates and mammalian life-history traits</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">140L</span>, S <span class="op">=</span> <span class="fl">3L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.65</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.70</span>, seed <span class="op">=</span> <span class="fl">55L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"body_mass"</span>, <span class="st">"gestation"</span>, <span class="st">"longevity"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"temperature"</span>, <span class="st">"seasonality"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="pglmm.html">pglmm</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sim</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>, multitrait <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Exact marginal REML Fisher 95% CIs for fixed effects</span></span></span>
+<span class="r-in"><span><span class="va">ci_obs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"fixed"</span>, type <span class="op">=</span> <span class="st">"observed"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">ci_obs</span>, <span class="fl">6</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       trait        term    estimate         se       lower       upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 body_mass (Intercept)  0.49685244 0.36992186 -0.22818108  1.22188596</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 body_mass temperature -0.68041131 0.07976417 -0.83674620 -0.52407641</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 body_mass seasonality  0.08871741 0.07512019 -0.05851546  0.23595029</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 gestation (Intercept)  0.41655678 0.34278169 -0.25528299  1.08839655</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 gestation temperature -0.46606974 0.07984315 -0.62255944 -0.30958005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 gestation seasonality -0.15015330 0.07509518 -0.29733715 -0.00296945</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           z      p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1.343128 1.792305e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -8.530288 1.459843e-17</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1.181006 2.376003e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1.215225 2.242804e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 -5.837317 5.304820e-09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -1.999506 4.555358e-02</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Projected Huber-White sandwich 95% CIs for fixed effects</span></span></span>
+<span class="r-in"><span><span class="va">ci_sand</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"fixed"</span>, type <span class="op">=</span> <span class="st">"sandwich"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  trait <span class="op">=</span> <span class="va">ci_obs</span><span class="op">$</span><span class="va">trait</span>,</span></span>
+<span class="r-in"><span>  term <span class="op">=</span> <span class="va">ci_obs</span><span class="op">$</span><span class="va">term</span>,</span></span>
+<span class="r-in"><span>  est <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_obs</span><span class="op">$</span><span class="va">estimate</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  se_obs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_obs</span><span class="op">$</span><span class="va">se</span>, <span class="fl">3</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  se_sand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ci_sand</span><span class="op">$</span><span class="va">se</span>, <span class="fl">3</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">6</span>, <span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       trait        term    est se_obs se_sand</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 body_mass (Intercept)  0.497  0.370   0.215</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 body_mass temperature -0.680  0.080   0.073</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 body_mass seasonality  0.089  0.075   0.079</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 gestation (Intercept)  0.417  0.343   0.290</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 gestation temperature -0.466  0.080   0.079</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 gestation seasonality -0.150  0.075   0.059</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Empirical coverage against ground truth and heritability / Pagel's signal CIs</span></span></span>
+<span class="r-in"><span><span class="va">bt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">B</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Observed 95%% CI coverage on true B: %.1f%%\n"</span>,</span></span>
+<span class="r-in"><span>            <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">ci_obs</span><span class="op">$</span><span class="va">lower</span> <span class="op">&lt;=</span> <span class="va">bt</span> <span class="op">&amp;</span> <span class="va">bt</span> <span class="op">&lt;=</span> <span class="va">ci_obs</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Observed 95% CI coverage on true B: 88.9%</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"heritability"</span>, level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       trait   family  sigma2_g  sigma2_e        h2         se     lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 body_mass gaussian 0.6949638 0.3826225 0.6449264 0.09758495 0.4536634</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 gestation gaussian 0.5907523 0.3921873 0.6010057 0.10831681 0.3887087</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 longevity gaussian 0.6756723 0.4272413 0.6126249 0.12126416 0.3749515</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.8361894</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.8133028</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.8502983</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

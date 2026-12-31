@@ -8,6 +8,7 @@
 #'   \code{"sandwich"} (projected Huber–White sandwich).
 #' @param ... Unused.
 #' @return A data frame of estimates, standard errors, confidence intervals, and p-values.
+#' @example examples/confint.autoPGLMM.R
 #' @export
 confint.autoPGLMM <- function(object, parm = c("fixed", "heritability"),
                               level = 0.95, type = c("observed", "sandwich"), ...) {
@@ -54,6 +55,7 @@ confint.autoPGLMM <- function(object, parm = c("fixed", "heritability"),
 #' @param lowrank Logical; if \code{TRUE}, return the Gavish-Donoho low-rank
 #'   denoised \eqn{G}-matrix (\code{object$G_lowrank}) when available (default \code{FALSE}).
 #' @name pglmm_extractors
+#' @example examples/pglmm_extractors.R
 #' @export
 heritability <- function(object) {
   stopifnot(inherits(object, "autoPGLMM"))
@@ -87,6 +89,7 @@ g_matrix <- function(object, lowrank = FALSE) {
 #' @param n_blocks Number of phylogenetic clades / pedigree family blocks (default \code{10L}).
 #' @param seed Optional random seed.
 #' @return A list with \code{train}, \code{val}, \code{train_idx}, and \code{val_idx}.
+#' @example examples/split_pglmm_data.R
 #' @export
 split_pglmm_data <- function(Y, K, X = NULL, frac_train = 0.70, n_blocks = 10L, seed = NULL) {
   if (!is.null(seed)) set.seed(seed)
@@ -131,6 +134,7 @@ split_pglmm_data <- function(Y, K, X = NULL, frac_train = 0.70, n_blocks = 10L, 
 #' @param alpha Nominal Type-I error rate (default \code{0.05}).
 #' @param ncores Number of OpenMP threads.
 #' @return A data frame with validation statistics and \code{confirmed} decision.
+#' @example examples/validate_pglmm.R
 #' @export
 validate_pglmm <- function(object, val_data, train_data = NULL,
                            test = c("phylo_signal", "fixed"),

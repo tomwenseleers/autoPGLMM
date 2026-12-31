@@ -1,4 +1,5 @@
 #' @keywords internal
+#' @example examples/autoPGLMM-package.R
 "_PACKAGE"
 
 #' @useDynLib autoPGLMM, .registration = TRUE
@@ -10,6 +11,7 @@ NULL
 #' @param x,object An \code{"autoPGLMM"} object.
 #' @param ... Unused.
 #' @name autoPGLMM_methods
+#' @example examples/autoPGLMM_methods.R
 #' @export
 print.autoPGLMM <- function(x, ...) {
   cat("autoPGLMM fit (phylogenetic / animal-model GLMM)\n")
@@ -42,6 +44,7 @@ summary.autoPGLMM <- function(object, ...) {
 #'   evolutionary correlation heatmap), or \code{"fixed"} (95\% CI forest plot).
 #' @param ... Unused.
 #' @return A \code{ggplot} object.
+#' @example examples/plot.autoPGLMM.R
 #' @export
 plot.autoPGLMM <- function(x, type = c("heritability", "g_matrix", "fixed"), ...) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -59,8 +62,8 @@ plot.autoPGLMM <- function(x, type = c("heritability", "g_matrix", "fixed"), ...
                     x = expression(hat(h)^2 ~ "or Pagel's" ~ hat(rho)), y = NULL) +
       ggplot2::theme_minimal(base_size = 10)
     if (any(is.finite(df$se))) {
-      p <- p + ggplot2::geom_errorbarh(ggplot2::aes(xmin = lower, xmax = upper),
-                                       height = 0.25, color = "#0f2537")
+      p <- p + ggplot2::geom_errorbar(ggplot2::aes(xmin = lower, xmax = upper),
+                                      width = 0.25, orientation = "y", color = "#0f2537")
     }
     return(p)
   } else if (type == "g_matrix") {
@@ -92,7 +95,8 @@ plot.autoPGLMM <- function(x, type = c("heritability", "g_matrix", "fixed"), ...
     return(
       ggplot2::ggplot(ci, ggplot2::aes(x = estimate, y = Label)) +
         ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "#4a5568") +
-        ggplot2::geom_errorbarh(ggplot2::aes(xmin = lower, xmax = upper), height = 0.25, color = "#00798c") +
+        ggplot2::geom_errorbar(ggplot2::aes(xmin = lower, xmax = upper),
+                               width = 0.25, orientation = "y", color = "#00798c") +
         ggplot2::geom_point(size = 2.2, color = "#0f2537") +
         ggplot2::labs(title = "Fixed-Effect Estimates (95% Marginal REML CIs)",
                       x = "Estimate", y = NULL) +

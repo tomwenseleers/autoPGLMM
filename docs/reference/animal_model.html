@@ -73,6 +73,53 @@ with columns <code>id</code>, <code>sire</code>, and <code>dam</code> (sorted pa
     <p>An <code>"autoPGLMM"</code> object.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Quantitative-genetic animal model for a 5-generation breeding programme</span></span></span>
+<span class="r-in"><span><span class="co"># evaluating 4 correlated production &amp; fitness traits</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">180L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"pedigree"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.60</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">101L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"weaning_wt"</span>, <span class="st">"fleece_wt"</span>, <span class="st">"parasite_res"</span>, <span class="st">"litter_size"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pasture_quality"</span>, <span class="st">"stocking_density"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">animal_model</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  Y <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, pedigree <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">pedigree</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"gaussian"</span>, multitrait <span class="op">=</span> <span class="cn">TRUE</span>, g_rank <span class="op">=</span> <span class="st">"auto"</span>,</span></span>
+<span class="r-in"><span>  tol <span class="op">=</span> <span class="fl">1e-4</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPGLMM fit (phylogenetic / animal-model GLMM)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 180 | Traits: 4 | Fixed terms: 3 | Converged: TRUE (0.020s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Total REML log-likelihood: -979.12 | Mean h2/signal: 0.675 (range 0.640..0.722)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Multi-trait G-matrix: 4x4 (rank=auto -&gt; 1) | mean |rG|=0.583</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Heritability / phylogenetic signal summary:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         trait   family  sigma2_g  sigma2_e        h2        se     lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    weaning_wt gaussian 0.6824037 0.3769769 0.6441535 0.1142264 0.4202739</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     fleece_wt gaussian 0.6616034 0.3726789 0.6396739 0.1281573 0.3884901</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  parasite_res gaussian 0.7513111 0.3297152 0.6949980 0.1065443 0.4861750</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   litter_size gaussian 0.8414501 0.3245177 0.7216752 0.1000483 0.5255842</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.8680331</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.8908577</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.9038210</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.9177662</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Compare estimated additive genetic correlations (rG) with ground truth</span></span></span>
+<span class="r-in"><span><span class="va">ut</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lower.tri.html" class="external-link">upper.tri</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">rG</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Genetic correlation recovery (Pearson r): %.3f\n"</span>,</span></span>
+<span class="r-in"><span>            <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">rG</span><span class="op">[</span><span class="va">ut</span><span class="op">]</span>, <span class="va">sim</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">rG</span><span class="op">[</span><span class="va">ut</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Genetic correlation recovery (Pearson r): 0.996</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Rank top-5 candidate sires/dams by estimated breeding value (EBV) for weaning weight</span></span></span>
+<span class="r-in"><span><span class="va">ebv_wt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">U</span><span class="op">[</span>, <span class="st">"weaning_wt"</span><span class="op">]</span>, decreasing <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">ebv_wt</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Ind13  Ind46  Ind90 Ind166  Ind55 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2.008  1.352  1.332  1.250  1.233 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

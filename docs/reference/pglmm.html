@@ -146,6 +146,14 @@ effect \(\sigma_e^2 I\) in non-Gaussian models (default <code>TRUE</code>)?</p><
 <dd><p>Optional precomputed <code>eigen(K, symmetric = TRUE)</code> to reuse
 across repeated fits or validation splits.</p></dd>
 
+
+<dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
+<dd><p>Optional data frame when <code>Y</code> is supplied as a model formula.</p></dd>
+
+
+<dt id="arg-phylo">phylo<a class="anchor" aria-label="anchor" href="#arg-phylo"></a></dt>
+<dd><p>Optional <code><a href="https://rdrr.io/pkg/ape/man/read.tree.html" class="external-link">ape::phylo</a></code> phylogenetic tree (alias for <code>K</code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -157,6 +165,92 @@ across repeated fits or validation splits.</p></dd>
   and convergence diagnostics.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># 1. Multi-trait evolutionary PGLMM across 140 species with phylogenetically</span></span></span>
+<span class="r-in"><span><span class="co">#    confounded climate covariates (mean annual temperature &amp; precipitation)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">140L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.65</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.65</span>, seed <span class="op">=</span> <span class="fl">101L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log_mass"</span>, <span class="st">"brain_vol"</span>, <span class="st">"metabolic_rate"</span>, <span class="st">"longevity"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"temperature"</span>, <span class="st">"precipitation"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  Y <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, K <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"gaussian"</span>, multitrait <span class="op">=</span> <span class="cn">TRUE</span>, g_rank <span class="op">=</span> <span class="st">"auto"</span>,</span></span>
+<span class="r-in"><span>  tol <span class="op">=</span> <span class="fl">1e-4</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPGLMM fit (phylogenetic / animal-model GLMM)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 140 | Traits: 4 | Fixed terms: 3 | Converged: TRUE (0.000s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Total REML log-likelihood: -567.57 | Mean h2/signal: 0.361 (range 0.008..0.531)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Multi-trait G-matrix: 4x4 (rank=auto -&gt; 1) | mean |rG|=0.304</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Heritability / phylogenetic signal summary:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           trait   family    sigma2_g  sigma2_e          h2         se</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        log_mass gaussian 0.243297228 0.3942840 0.381594085 0.19014963</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       brain_vol gaussian 0.351000043 0.3220299 0.521522161 0.23079468</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  metabolic_rate gaussian 0.420399388 0.3710841 0.531153687 0.15257064</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       longevity gaussian 0.003721572 0.4461077 0.008273298 0.04433046</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        lower     upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.008907651 0.7542805</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.069172895 0.9738714</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.232120719 0.8301867</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  0.000000000 0.0951594</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">fit</span><span class="op">$</span><span class="va">rG</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                log_mass brain_vol metabolic_rate longevity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> log_mass           1.00     -0.34           0.63      0.09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> brain_vol         -0.34      1.00          -0.50      0.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> metabolic_rate     0.63     -0.50           1.00      0.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> longevity          0.09      0.14           0.12      1.00</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Mixed non-Gaussian phylogenetic GLMM (clutch counts + migratory status)</span></span></span>
+<span class="r-in"><span><span class="co">#    with native missing-value (NA) handling via Laplace-REML</span></span></span>
+<span class="r-in"><span><span class="va">sim_ng</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">100L</span>, S <span class="op">=</span> <span class="fl">2L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poisson"</span>, <span class="st">"binomial"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.60</span>, Q <span class="op">=</span> <span class="fl">1L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">202L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim_ng</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clutch_size"</span>, <span class="st">"migratory"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim_ng</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"latitude"</span></span></span>
+<span class="r-in"><span><span class="va">sim_ng</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5L</span>, <span class="fl">18L</span><span class="op">)</span>, <span class="fl">1L</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">NA_real_</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit_ng</span> <span class="op">&lt;-</span> <span class="fu">pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  Y <span class="op">=</span> <span class="va">sim_ng</span><span class="op">$</span><span class="va">Y</span>, K <span class="op">=</span> <span class="va">sim_ng</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim_ng</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poisson"</span>, <span class="st">"binomial"</span><span class="op">)</span>, multitrait <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit_ng</span>, parm <span class="op">=</span> <span class="st">"fixed"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         trait        term   estimate        se       lower     upper          z</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 clutch_size (Intercept)  0.1609218 0.4445535 -0.71038714 1.0322307  0.3619851</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 clutch_size    latitude  0.6514051 0.1267841  0.40291286 0.8998973  5.1379092</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   migratory (Intercept) -0.8837687 0.5744573 -2.00968427 0.2421468 -1.5384413</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   migratory    latitude  0.4191696 0.2536683 -0.07801117 0.9163503  1.6524318</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 7.173632e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2.778120e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.239408e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 9.844656e-02</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Formula interface passing an ape::phylo tree directly</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ape"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">303L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu">ape</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ape/man/rtree.html" class="external-link">rcoal</a></span><span class="op">(</span><span class="fl">80L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">C_phy</span> <span class="op">&lt;-</span> <span class="fu">ape</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ape/man/vcv.phylo.html" class="external-link">vcv</a></span><span class="op">(</span><span class="va">tree</span>, corr <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">L_phy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol</a></span><span class="op">(</span><span class="va">C_phy</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/diag.html" class="external-link">diag</a></span><span class="op">(</span><span class="fl">1e-6</span>, <span class="fl">80L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">df_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    diet <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"herbivore"</span>, <span class="st">"omnivore"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">80L</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    log_mass <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">L_phy</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">80L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">df_sp</span><span class="op">$</span><span class="va">log_brain</span> <span class="op">&lt;-</span> <span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.45</span> <span class="op">*</span> <span class="op">(</span><span class="va">df_sp</span><span class="op">$</span><span class="va">diet</span> <span class="op">==</span> <span class="st">"omnivore"</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>    <span class="fl">0.72</span> <span class="op">*</span> <span class="va">df_sp</span><span class="op">$</span><span class="va">log_mass</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">L_phy</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">80L</span>, sd <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">80L</span>, sd <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_fml</span> <span class="op">&lt;-</span> <span class="fu">pglmm</span><span class="op">(</span><span class="va">log_brain</span> <span class="op">~</span> <span class="va">diet</span> <span class="op">+</span> <span class="va">log_mass</span>, data <span class="op">=</span> <span class="va">df_sp</span>, phylo <span class="op">=</span> <span class="va">tree</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_fml</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept) dietomnivore     log_mass </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   -0.0722023    0.3813286    0.7296028 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

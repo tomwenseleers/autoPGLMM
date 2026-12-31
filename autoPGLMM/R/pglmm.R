@@ -43,6 +43,7 @@
 #'   signals \code{h2}, BLUP breeding/phylogenetic values \code{U}, multi-trait
 #'   \code{G}, \code{R}, \code{rG}, low-rank \code{G_lowrank}, REML log-likelihoods,
 #'   and convergence diagnostics.
+#' @example examples/pglmm.R
 #' @export
 pglmm <- function(Y,
                   K = NULL,
@@ -307,6 +308,7 @@ pglmm <- function(Y,
 #'   \code{0}/\code{NA} for unknown founders).
 #' @param ... Additional arguments passed to \code{\link{pglmm}}.
 #' @return An \code{"autoPGLMM"} object.
+#' @example examples/animal_model.R
 #' @export
 animal_model <- function(Y, pedigree, ...) {
   K <- if (is.data.frame(pedigree)) pedigree_to_A(pedigree) else pedigree
@@ -318,6 +320,7 @@ animal_model <- function(Y, pedigree, ...) {
 #' @param pedigree Data frame with columns \code{id}, \code{sire}, \code{dam}
 #'   (unknown parents coded as \code{NA}, \code{0}, or \code{""}).
 #' @return Symmetric \eqn{N \times N} additive genetic relationship matrix \eqn{\mathbf{A}}.
+#' @example examples/pedigree_to_A.R
 #' @export
 pedigree_to_A <- function(pedigree) {
   ids <- as.character(pedigree$id)

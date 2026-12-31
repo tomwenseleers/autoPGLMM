@@ -53,6 +53,61 @@
 <p>Authors:</p><ul><li><p>Tom Wenseleers <a href="mailto:tom.wenseleers@kuleuven.be">tom.wenseleers@kuleuven.be</a></p></li>
 </ul></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Quickstart: Multi-trait quantitative-genetic animal model on a 5-generation pedigree</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">120L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"pedigree"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.60</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"body_mass"</span>, <span class="st">"growth_rate"</span>, <span class="st">"fleece_wt"</span>, <span class="st">"clutch_log"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forage_index"</span>, <span class="st">"altitude"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="animal_model.html">animal_model</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  Y <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, pedigree <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">pedigree</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="st">"gaussian"</span>, multitrait <span class="op">=</span> <span class="cn">TRUE</span>, g_rank <span class="op">=</span> <span class="st">"auto"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoPGLMM fit (phylogenetic / animal-model GLMM)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Observations: 120 | Traits: 4 | Fixed terms: 3 | Converged: TRUE (0.020s)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Total REML log-likelihood: -616.91 | Mean h2/signal: 0.515 (range 0.361..0.661)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Multi-trait G-matrix: 4x4 (rank=auto -&gt; 1) | mean |rG|=0.396</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Narrow-sense heritabilities, additive genetic G-matrix, and 95% fixed-effect CIs</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pglmm_extractors.html">heritability</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         trait   family  sigma2_g  sigma2_e        h2        se       lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   body_mass gaussian 0.3626332 0.4648426 0.4382402 0.1420451 0.159836868</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 growth_rate gaussian 0.4972862 0.2551418 0.6609087 0.1448648 0.376978840</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   fleece_wt gaussian 0.5691701 0.3808574 0.5991091 0.1307789 0.342787106</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  clutch_log gaussian 0.3153273 0.5589387 0.3606766 0.1795283 0.008807624</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.7166436</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9448385</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.8554311</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.7125457</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov2cor</a></span><span class="op">(</span><span class="fu"><a href="pglmm_extractors.html">g_matrix</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             body_mass growth_rate fleece_wt clutch_log</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> body_mass        1.00        0.74     -0.08      -0.45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> growth_rate      0.74        1.00     -0.02      -0.50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> fleece_wt       -0.08       -0.02      1.00       0.58</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> clutch_log      -0.45       -0.50      0.58       1.00</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span>, parm <span class="op">=</span> <span class="st">"fixed"</span><span class="op">)</span>, <span class="fl">6</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         trait         term   estimate         se      lower       upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   body_mass  (Intercept)  0.5143225 0.15979104  0.2011378  0.82750719</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   body_mass forage_index -0.6348858 0.08020409 -0.7920830 -0.47768872</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   body_mass     altitude  0.4861446 0.08038059  0.3286016  0.64368769</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 growth_rate  (Intercept)  0.2246139 0.16767840 -0.1040297  0.55325753</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 growth_rate forage_index  1.1508305 0.07025718  1.0131289  1.28853201</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 growth_rate     altitude -0.2151773 0.07156716 -0.3554463 -0.07490825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           z      p_value</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  3.218719 1.287645e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 -7.915879 2.455126e-15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  6.048035 1.466228e-09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1.339552 1.803911e-01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 16.380254 2.646345e-60</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 -3.006649 2.641448e-03</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

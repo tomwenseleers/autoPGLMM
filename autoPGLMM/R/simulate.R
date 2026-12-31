@@ -24,6 +24,7 @@
 #'
 #' @return A list with \code{Y}, \code{K}, \code{X}, \code{pedigree}, \code{family},
 #'   and \code{truth} (\code{B}, \code{G}, \code{rG}, \code{h2}, \code{U}).
+#' @example examples/sim_pglmm.R
 #' @export
 sim_pglmm <- function(N = 200L, S = 6L,
                       mode = c("pedigree", "phylo"),

@@ -108,8 +108,86 @@ training predictions (default <code>FALSE</code>, returning marginal fixed predi
 <dt id="arg-newdata">newdata<a class="anchor" aria-label="anchor" href="#arg-newdata"></a></dt>
 <dd><p>Optional new data frame or covariate matrix for <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</p></dd>
 
+
+<dt id="arg-nsim">nsim<a class="anchor" aria-label="anchor" href="#arg-nsim"></a></dt>
+<dd><p>Number of response vectors to simulate in <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>.</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>Optional RNG seed for <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code>.</p></dd>
+
 </dl></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Comparative biology formula-fitted PGLMM demonstrating standard stats S3 methods</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">19L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span>N <span class="op">=</span> <span class="fl">90L</span>, S <span class="op">=</span> <span class="fl">1L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, h2 <span class="op">=</span> <span class="fl">0.65</span>, Q <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">19L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  brain_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  habitat    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forest"</span>, <span class="st">"savanna"</span><span class="op">)</span>, length.out <span class="op">=</span> <span class="fl">90L</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  body_mass  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">[</span>, <span class="fl">1L</span><span class="op">]</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">df</span><span class="op">$</span><span class="va">brain_size</span> <span class="op">&lt;-</span> <span class="va">df</span><span class="op">$</span><span class="va">brain_size</span> <span class="op">+</span> <span class="fl">0.75</span> <span class="op">*</span> <span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">habitat</span> <span class="op">==</span> <span class="st">"forest"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="pglmm.html">pglmm</a></span><span class="op">(</span><span class="va">brain_size</span> <span class="op">~</span> <span class="va">habitat</span> <span class="op">+</span> <span class="va">body_mass</span>, data <span class="op">=</span> <span class="va">df</span>, K <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">K</span>,</span></span>
+<span class="r-in"><span>             family <span class="op">=</span> <span class="st">"gaussian"</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Fixed-effect estimates, observed &amp; sandwich vcov, model metadata</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    (Intercept) habitatsavanna      body_mass </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      1.0460995     -0.7047191      0.4378362 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"observed"</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                (Intercept) habitatsavanna body_mass</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)         0.1755        -0.0082    0.0011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> habitatsavanna     -0.0082         0.0168   -0.0013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> body_mass           0.0011        -0.0013    0.0061</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov</a></span><span class="op">(</span><span class="va">fit</span>, type <span class="op">=</span> <span class="st">"sandwich"</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                (Intercept) habitatsavanna body_mass</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)         0.3360        -0.0089    0.0017</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> habitatsavanna     -0.0089         0.0170   -0.0012</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> body_mass           0.0017        -0.0012    0.0057</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>nobs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, logLik <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     nobs   logLik </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  90.0000 -94.5072 </span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/formula.html" class="external-link">formula</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> brain_size ~ habitat + body_mass</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x0000028e509340b0&gt;</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/terms.html" class="external-link">terms</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="st">"term.labels"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "habitat"   "body_mass"</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/model.frame.html" class="external-link">model.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   brain_size habitat  body_mass</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   1.973743  forest -1.1333342</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   1.563815 savanna  0.2396010</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   1.745601  forest -0.8188668</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   1.308278 savanna  0.1367051</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># In-sample BLUP fitted values vs. marginal predictions for new species</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted</a></span><span class="op">(</span><span class="va">fit</span>, include_ranef <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, <span class="fl">5</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.588033 1.482715 1.719478 1.409946 2.083918</span>
+<span class="r-in"><span><span class="va">new_sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>habitat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"forest"</span>, <span class="st">"savanna"</span><span class="op">)</span>, levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">df</span><span class="op">$</span><span class="va">habitat</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                     body_mass <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="op">-</span><span class="fl">0.5</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">new_sp</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1.2650177 0.1224623</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Posterior predictive replicates for residual / dispersion checks</span></span></span>
+<span class="r-in"><span><span class="va">sims</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">5L</span>, seed <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sims</span>, <span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      sim_1    sim_2     sim_3    sim_4      sim_5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.211435 1.261893 0.8478132 1.432373 0.02963534</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 1.593114 2.208834 2.0741916 1.719799 2.27263761</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 1.217133 2.417062 1.8516870 1.207377 1.33741610</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 2.368961 1.830885 0.5278979 3.002513 1.15146124</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Optional tidy / glance ecosystem methods when 'generics' is installed</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"generics"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/tidy.html" class="external-link">tidy</a></span><span class="op">(</span><span class="va">fit</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">generics</span><span class="fu">::</span><span class="fu"><a href="https://generics.r-lib.org/reference/glance.html" class="external-link">glance</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   nobs traits   mean_h2   logLik converged</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   90      1 0.5500473 -94.5072      TRUE</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -62,6 +62,58 @@ denoised \(G\)-matrix (<code>object$G_lowrank</code>) when available (default <c
 
 </dl></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Multi-trait morphological evolution across 5 correlated skeletal traits</span></span></span>
+<span class="r-in"><span><span class="co"># generated from a rank-2 additive genetic G-matrix</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">150L</span>, S <span class="op">=</span> <span class="fl">5L</span>, mode <span class="op">=</span> <span class="st">"pedigree"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.60</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">1L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.5</span>, seed <span class="op">=</span> <span class="fl">88L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"skull_len"</span>, <span class="st">"jaw_depth"</span>, <span class="st">"femur_len"</span>, <span class="st">"humerus_len"</span>, <span class="st">"body_mass"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"habitat_index"</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="animal_model.html">animal_model</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">sim</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sim</span><span class="op">$</span><span class="va">pedigree</span>, X <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>  multitrait <span class="op">=</span> <span class="cn">TRUE</span>, g_rank <span class="op">=</span> <span class="st">"auto"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Narrow-sense heritabilities (h^2) and phylogenetic signal alias</span></span></span>
+<span class="r-in"><span><span class="fu">heritability</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         trait   family  sigma2_g  sigma2_e        h2        se     lower</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   skull_len gaussian 0.3493732 0.4388093 0.4432643 0.1233189 0.2015637</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   jaw_depth gaussian 0.3422809 0.5092006 0.4019828 0.1322475 0.1427825</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   femur_len gaussian 0.4702184 0.4008566 0.5398139 0.1134272 0.3175006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 humerus_len gaussian 0.7066841 0.2697653 0.7237283 0.1084786 0.5111143</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   body_mass gaussian 0.5636155 0.3629021 0.6083160 0.1376732 0.3384815</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.6849650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.6611831</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.7621271</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.9363424</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.8781506</span>
+<span class="r-in"><span><span class="fu">phylo_signal</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">h2</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.4432643 0.4019828 0.5398139 0.7237283 0.6083160</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Full vs. Gavish-Donoho low-rank denoised additive genetic G-matrix</span></span></span>
+<span class="r-in"><span><span class="va">G_full</span> <span class="op">&lt;-</span> <span class="fu">g_matrix</span><span class="op">(</span><span class="va">fit</span>, lowrank <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">G_lr</span>   <span class="op">&lt;-</span> <span class="fu">g_matrix</span><span class="op">(</span><span class="va">fit</span>, lowrank <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cov2cor</a></span><span class="op">(</span><span class="va">G_lr</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             skull_len jaw_depth femur_len humerus_len body_mass</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> skull_len        1.00      0.70     -0.70       -0.61      0.34</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> jaw_depth        0.70      1.00     -0.72       -0.62      0.35</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> femur_len       -0.70     -0.72      1.00        0.62     -0.35</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> humerus_len     -0.61     -0.62      0.62        1.00     -0.30</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> body_mass        0.34      0.35     -0.35       -0.30      1.00</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Leading genetic line of least resistance (Schluter's g_max)</span></span></span>
+<span class="r-in"><span><span class="va">eig_G</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen</a></span><span class="op">(</span><span class="va">G_lr</span>, symmetric <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">g_max</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">eig_G</span><span class="op">$</span><span class="va">vectors</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">G_lr</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">g_max</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   skull_len   jaw_depth   femur_len humerus_len   body_mass </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      -0.397      -0.393       0.486       0.576      -0.346 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

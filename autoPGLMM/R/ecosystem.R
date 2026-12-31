@@ -46,6 +46,7 @@ NULL
 #' @param seed Optional RNG seed for \code{simulate()}.
 #' @param ... Further arguments.
 #' @name autoPGLMM_extractors
+#' @example examples/autoPGLMM_extractors.R
 #' @export
 coef.autoPGLMM <- function(object, trait = NULL, ...) {
   if (is.null(trait)) {

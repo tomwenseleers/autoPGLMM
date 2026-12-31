@@ -102,6 +102,53 @@ reports the exact in-sample REML likelihood-ratio test for \(H_0: \sigma_g^2 = 0
     <p>A data frame with validation statistics and <code>confirmed</code> decision.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Family-disjoint out-of-sample validation of genetic signal and fixed effects</span></span></span>
+<span class="r-in"><span><span class="co"># 1. True signal scenario: 4 heritable traits (h^2 = 0.75) with ecological covariates</span></span></span>
+<span class="r-in"><span><span class="va">sim_sig</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">200L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"pedigree"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.75</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.4</span>, seed <span class="op">=</span> <span class="fl">42L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu"><a href="split_pglmm_data.html">split_pglmm_data</a></span><span class="op">(</span><span class="va">sim_sig</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sim_sig</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim_sig</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>                       frac_train <span class="op">=</span> <span class="fl">0.60</span>, n_blocks <span class="op">=</span> <span class="fl">10L</span>, seed <span class="op">=</span> <span class="fl">42L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_tr</span> <span class="op">&lt;-</span> <span class="fu"><a href="pglmm.html">pglmm</a></span><span class="op">(</span><span class="va">sp</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sp</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>                multitrait <span class="op">=</span> <span class="cn">FALSE</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Paired predictive validation (train_refit) and exact Universal Inference (refit)</span></span></span>
+<span class="r-in"><span><span class="va">val_sig_paired</span> <span class="op">&lt;-</span> <span class="fu">validate_pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_tr</span>, val_data <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">val</span>, train_data <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">train</span>,</span></span>
+<span class="r-in"><span>  test <span class="op">=</span> <span class="st">"phylo_signal"</span>, null_mode <span class="op">=</span> <span class="st">"train_refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">val_sig_ui</span> <span class="op">&lt;-</span> <span class="fu">validate_pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_tr</span>, val_data <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">val</span>,</span></span>
+<span class="r-in"><span>  test <span class="op">=</span> <span class="st">"phylo_signal"</span>, null_mode <span class="op">=</span> <span class="st">"refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">val_fix_ui</span> <span class="op">&lt;-</span> <span class="fu">validate_pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_tr</span>, val_data <span class="op">=</span> <span class="va">sp</span><span class="op">$</span><span class="va">val</span>,</span></span>
+<span class="r-in"><span>  test <span class="op">=</span> <span class="st">"fixed"</span>, null_mode <span class="op">=</span> <span class="st">"refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">val_sig_paired</span>, <span class="va">val_sig_ui</span>, <span class="va">val_fix_ui</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           test   null_mode  delta_ll  t_stat     log_e      p_value confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 phylo_signal train_refit  99.31980 2.52726        NA 6.201269e-03      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 phylo_signal       refit  20.29397      NA  20.29397 1.536181e-09      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        fixed       refit 184.76631      NA 184.76631 5.714923e-81      TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Null genetic signal control (zero_signal = TRUE -&gt; confirmed = FALSE)</span></span></span>
+<span class="r-in"><span><span class="va">sim_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_pglmm.html">sim_pglmm</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">200L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"pedigree"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  zero_signal <span class="op">=</span> <span class="cn">TRUE</span>, Q <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">106L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sp0</span> <span class="op">&lt;-</span> <span class="fu"><a href="split_pglmm_data.html">split_pglmm_data</a></span><span class="op">(</span><span class="va">sim_null</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sim_null</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim_null</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>                        frac_train <span class="op">=</span> <span class="fl">0.60</span>, n_blocks <span class="op">=</span> <span class="fl">10L</span>, seed <span class="op">=</span> <span class="fl">106L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit0</span> <span class="op">&lt;-</span> <span class="fu"><a href="pglmm.html">pglmm</a></span><span class="op">(</span><span class="va">sp0</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sp0</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sp0</span><span class="op">$</span><span class="va">train</span><span class="op">$</span><span class="va">X</span>,</span></span>
+<span class="r-in"><span>              multitrait <span class="op">=</span> <span class="cn">FALSE</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">validate_pglmm</span><span class="op">(</span><span class="va">fit0</span>, val_data <span class="op">=</span> <span class="va">sp0</span><span class="op">$</span><span class="va">val</span>, test <span class="op">=</span> <span class="st">"phylo_signal"</span>,</span></span>
+<span class="r-in"><span>               null_mode <span class="op">=</span> <span class="st">"refit"</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           test null_mode  delta_ll t_stat     log_e p_value confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 phylo_signal     refit -6.129966     NA -6.129966       1     FALSE</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

@@ -126,6 +126,56 @@ phylogeny/pedigree structure (0 = unconfounded, 0.7 = strong phylogenetic signal
   and <code>truth</code> (<code>B</code>, <code>G</code>, <code>rG</code>, <code>h2</code>, <code>U</code>).</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># 1. Multi-generation pedigree animal-model benchmark with rank-2 G-matrix</span></span></span>
+<span class="r-in"><span><span class="va">sim_ped</span> <span class="op">&lt;-</span> <span class="fu">sim_pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">120L</span>, S <span class="op">=</span> <span class="fl">4L</span>, mode <span class="op">=</span> <span class="st">"pedigree"</span>, family <span class="op">=</span> <span class="st">"gaussian"</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.55</span>, g_rank <span class="op">=</span> <span class="fl">2L</span>, Q <span class="op">=</span> <span class="fl">2L</span>, phylo_confound <span class="op">=</span> <span class="fl">0.6</span>, seed <span class="op">=</span> <span class="fl">11L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">sim_ped</span><span class="op">$</span><span class="va">pedigree</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     id sire  dam</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Ind1 &lt;NA&gt; &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Ind2 &lt;NA&gt; &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Ind3 &lt;NA&gt; &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Ind4 &lt;NA&gt; &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Ind5 &lt;NA&gt; &lt;NA&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Ind6 &lt;NA&gt; &lt;NA&gt;</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sim_ped</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">rG</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        Trait1 Trait2 Trait3 Trait4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Trait1   1.00  -0.26   0.40  -0.67</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Trait2  -0.26   1.00   0.49   0.61</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Trait3   0.40   0.49   1.00   0.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Trait4  -0.67   0.61   0.00   1.00</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Verify phylogenetic/genetic confounding between covariate X1 and breeding values U1</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Confounding cor(X1, U1): %.2f\n"</span>, <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">sim_ped</span><span class="op">$</span><span class="va">X</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="va">sim_ped</span><span class="op">$</span><span class="va">truth</span><span class="op">$</span><span class="va">U</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Confounding cor(X1, U1): 0.10</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Phylogenetic comparative benchmark with mixed Poisson &amp; Binomial traits</span></span></span>
+<span class="r-in"><span><span class="va">sim_phy</span> <span class="op">&lt;-</span> <span class="fu">sim_pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">90L</span>, S <span class="op">=</span> <span class="fl">2L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poisson"</span>, <span class="st">"binomial"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  h2 <span class="op">=</span> <span class="fl">0.65</span>, Q <span class="op">=</span> <span class="fl">1L</span>, seed <span class="op">=</span> <span class="fl">22L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">sim_phy</span><span class="op">$</span><span class="va">Y</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Trait1           Trait2      </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Min.   : 0.000   Min.   :0.0000  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1st Qu.: 1.250   1st Qu.:0.0000  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Median : 3.000   Median :1.0000  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Mean   : 4.411   Mean   :0.6667  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3rd Qu.: 5.750   3rd Qu.:1.0000  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Max.   :17.000   Max.   :1.0000  </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Null phylogenetic signal benchmark (sigma2_g = 0) for calibration checks</span></span></span>
+<span class="r-in"><span><span class="va">sim_null</span> <span class="op">&lt;-</span> <span class="fu">sim_pglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  N <span class="op">=</span> <span class="fl">90L</span>, S <span class="op">=</span> <span class="fl">1L</span>, mode <span class="op">=</span> <span class="st">"phylo"</span>, zero_signal <span class="op">=</span> <span class="cn">TRUE</span>, seed <span class="op">=</span> <span class="fl">33L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_null</span> <span class="op">&lt;-</span> <span class="fu"><a href="pglmm.html">pglmm</a></span><span class="op">(</span><span class="va">sim_null</span><span class="op">$</span><span class="va">Y</span>, <span class="va">sim_null</span><span class="op">$</span><span class="va">K</span>, X <span class="op">=</span> <span class="va">sim_null</span><span class="op">$</span><span class="va">X</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="pglmm_extractors.html">heritability</a></span><span class="op">(</span><span class="va">fit_null</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    trait   family sigma2_g  sigma2_e h2 se lower upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Trait1 gaussian        0 0.8909225  0 NA    NA    NA</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

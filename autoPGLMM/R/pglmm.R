@@ -60,7 +60,10 @@ pglmm <- function(Y,
                   data = NULL,
                   phylo = NULL) {
   t0 <- proc.time()[["elapsed"]]
+  if (is.null(ncores)) ncores <- .hpc_available_cores()
   ncores <- max(1L, as.integer(ncores))
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores), openmp = ncores)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
 
   # Optional formula interface: pglmm(y ~ x1 + trt, data = df, K = K / phylo = tree)
   fml_meta <- NULL

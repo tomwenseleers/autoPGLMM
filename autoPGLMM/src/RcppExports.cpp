@@ -10,6 +10,18 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoPGLMM_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // pedigree_to_A_cpp
 NumericMatrix pedigree_to_A_cpp(IntegerVector sire, IntegerVector dam);
 RcppExport SEXP _autoPGLMM_pedigree_to_A_cpp(SEXP sireSEXP, SEXP damSEXP) {
@@ -73,6 +85,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_autoPGLMM_hpc_threads_cpp", (DL_FUNC) &_autoPGLMM_hpc_threads_cpp, 2},
     {"_autoPGLMM_pedigree_to_A_cpp", (DL_FUNC) &_autoPGLMM_pedigree_to_A_cpp, 2},
     {"_autoPGLMM_pglmm_gaussian_spectral_cpp", (DL_FUNC) &_autoPGLMM_pglmm_gaussian_spectral_cpp, 4},
     {"_autoPGLMM_pglmm_laplace_reml_cpp", (DL_FUNC) &_autoPGLMM_pglmm_laplace_reml_cpp, 10},
